@@ -27,7 +27,6 @@ try {
     method: 'POST',
     headers: {
       apikey: key,
-      Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
     body: '{}',
