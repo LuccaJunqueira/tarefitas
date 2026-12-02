@@ -50,8 +50,10 @@ Rode lint, typecheck, testes e build **em sequencia**, nunca em paralelo.
 
 ## Variaveis de ambiente
 
-Copie `.env.example` para `.env.local` e preencha com os valores do painel do
-Supabase. `.env*` esta no `.gitignore`; so o `.env.example` entra no Git.
+Copie `.env.example` para `apps/web/.env.local` (o Next le o arquivo a partir de
+`apps/web`) e preencha com os valores do painel do Supabase. O script
+`npm run health` tambem aceita um `.env.local` na raiz. `.env*` esta no
+`.gitignore`; so o `.env.example` entra no Git.
 
 - `NEXT_PUBLIC_SUPABASE_URL` — Project URL.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — chave publica (`sb_publishable_...`).

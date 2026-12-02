@@ -22,7 +22,7 @@
     "test": "node scripts/test-tz.mjs UTC",
     "test:sp": "node scripts/test-tz.mjs America/Sao_Paulo",
     "lint:boundaries": "node scripts/check-boundaries.mjs",
-    "health": "node scripts/health-check.mjs"
+    "health": "node --env-file-if-exists=apps/web/.env.local --env-file-if-exists=.env.local scripts/health-check.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "10.4.2",
