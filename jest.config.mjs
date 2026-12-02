@@ -1,0 +1,23 @@
+/**
+ * Configuracao unica do Jest para o monorepo.
+ *
+ * O transform usa apenas o TypeScript que ja e devDependency: nenhum
+ * `ts-jest`, `babel-jest` ou `@swc/jest` novo entra so para rodar teste.
+ */
+/** @type {import('jest').Config} */
+const config = {
+  testEnvironment: 'jsdom',
+  roots: ['<rootDir>/apps/web/src', '<rootDir>/packages/core/src'],
+  testMatch: ['**/*.test.ts', '**/*.test.tsx'],
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
+  transform: {
+    '^.+\\.(ts|tsx|js|jsx)$': '<rootDir>/scripts/jest-ts-transformer.cjs',
+  },
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/apps/web/src/$1',
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+  },
+  clearMocks: true,
+};
+
+export default config;

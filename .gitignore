@@ -1,0 +1,50 @@
+# dependencies
+/node_modules
+node_modules/
+
+# next.js
+/.next/
+.next/
+/out/
+
+# production
+/build
+/dist/
+
+# tests
+/coverage/
+coverage/
+
+# local env files (never commit real keys)
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# supabase
+supabase/.temp/
+supabase/.branches/
+
+# flutter / dart (Etapa 11)
+.dart_tool/
+build/
+
+# editors (config minima versionada; o resto fica fora)
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# docs e ADRs ficam fora do Git por decisao do projeto
+/docs/
+/adr/
+/AGENTS.md
+
+# misc
+.DS_Store
+*.log
+.vercel
+.turbo
+
+# package-lock.json NAO deve ser ignorado: e a fonte unica das versoes

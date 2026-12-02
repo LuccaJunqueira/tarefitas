@@ -1,0 +1,33 @@
+name: Keepalive
+
+on:
+  schedule:
+    - cron: '17 9 */2 * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: ping health()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        # actions/checkout@v4 — SHA 11d5960a326750d5838078e36cf38b85af677262 verificado em 01/12/2026
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node
+        # actions/setup-node@v4 — SHA 49933ea5288caeca8642d1e84afbd3f7d6820020 verificado em 01/12/2026
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+
+      - name: Ping Supabase health()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/health-check.mjs

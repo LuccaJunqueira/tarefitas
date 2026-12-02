@@ -1,0 +1,60 @@
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: lint, typecheck, test, build, boundaries, audit, gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        # actions/checkout@v4 — SHA 11d5960a326750d5838078e36cf38b85af677262 verificado em 01/12/2026
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        # actions/setup-node@v4 — SHA 49933ea5288caeca8642d1e84afbd3f7d6820020 verificado em 01/12/2026
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test (UTC)
+        run: npm test -- --runInBand
+
+      - name: Test (America/Sao_Paulo)
+        run: npm run test:sp -- --runInBand
+
+      - name: Build
+        run: npm run build
+
+      - name: Boundaries
+        run: npm run lint:boundaries
+
+      - name: Audit (prod)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Gitleaks
+        # gitleaks/gitleaks-action@v2 — SHA dcedce43c6f43de0b836d1fe38946645c9c638dc verificado em 01/12/2026
+        uses: gitleaks/gitleaks-action@dcedce43c6f43de0b836d1fe38946645c9c638dc
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
