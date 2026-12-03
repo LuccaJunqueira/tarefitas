@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "description": "Contrato de transicoes e regras da ocorrencia. Cada `id` e estavel e sera pareado manualmente na Etapa 3.",
+  "cases": [
+    {
+      "id": "transicao/comecar/pendente-crianca",
+      "given": { "fixture": "pending", "actor": "child" },
+      "when": { "type": "StartOccurrence" },
+      "then": { "ok": true, "status": "emAndamento" }
+    },
+    {
+      "id": "transicao/comecar/papel-pai-negado",
+      "given": { "fixture": "pending", "actor": "parent" },
+      "when": { "type": "StartOccurrence" },
+      "then": { "ok": false, "code": "ROLE_NOT_ALLOWED" }
+    },
+    {
+      "id": "transicao/comecar/grupo-sem-escolha",
+      "given": { "fixture": "group", "actor": "child" },
+      "when": { "type": "StartOccurrence" },
+      "then": { "ok": false, "code": "INVALID_TRANSITION" }
+    },
+    {
+      "id": "transicao/comecar/aprovada-terminal",
+      "given": { "fixture": "approved", "actor": "child" },
+      "when": { "type": "StartOccurrence" },
+      "then": { "ok": false, "code": "INVALID_TRANSITION" }
+    },
+    {
+      "id": "transicao/comecar/outra-familia",
+      "given": { "fixture": "pending", "actor": "otherParent" },
+      "when": { "type": "StartOccurrence" },
+      "then": { "ok": false, "code": "FAMILY_MISMATCH" }
+    },
+    {
+      "id": "transicao/responder/certa",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "AnswerStep", "answer": "4", "isCorrect": true },
+      "then": { "ok": true, "status": "emAndamento", "stepCompleted": true }
+    },
+    {
+      "id": "transicao/responder/errada-com-escudo",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "AnswerStep", "answer": "5", "isCorrect": false },
+      "then": { "ok": true, "status": "emAndamento", "shieldRemaining": 0 }
+    },
+    {
+      "id": "transicao/responder/errada-sem-escudo",
+      "given": { "fixture": "runningNoShield", "actor": "child" },
+      "when": { "type": "AnswerStep", "answer": "5", "isCorrect": false },
+      "then": { "ok": true, "status": "aguardandoResponsavel", "waitReason": "respostaIncorreta" }
+    },
+    {
+      "id": "transicao/responder/papel-pai-negado",
+      "given": { "fixture": "running", "actor": "parent" },
+      "when": { "type": "AnswerStep", "answer": "4", "isCorrect": true },
+      "then": { "ok": false, "code": "ROLE_NOT_ALLOWED" }
+    },
+    {
+      "id": "transicao/escudo/sem-saldo",
+      "given": { "fixture": "runningNoShield", "actor": "child" },
+      "when": { "type": "UseShield", "stockAvailable": false },
+      "then": { "ok": false, "code": "SHIELD_NOT_AVAILABLE" }
+    },
+    {
+      "id": "transicao/escudo/com-estoque",
+      "given": { "fixture": "waitingWrong", "actor": "child" },
+      "when": { "type": "UseShield", "stockAvailable": true },
+      "then": { "ok": true, "status": "emAndamento" }
+    },
+    {
+      "id": "transicao/escolher/opcao-do-grupo",
+      "given": { "fixture": "group", "actor": "child" },
+      "when": { "type": "ChooseOption", "template": "chosen" },
+      "then": { "ok": true, "status": "pendente", "versionNumber": 1 }
+    },
+    {
+      "id": "transicao/escolher/opcao-fora-do-grupo",
+      "given": { "fixture": "group", "actor": "child" },
+      "when": { "type": "ChooseOption", "template": "outside" },
+      "then": { "ok": false, "code": "INVALID_CHOICE_GROUP" }
+    },
+    {
+      "id": "transicao/escolher/ja-escolhida",
+      "given": { "fixture": "groupChosen", "actor": "child" },
+      "when": { "type": "ChooseOption", "template": "chosen" },
+      "then": { "ok": false, "code": "INVALID_TRANSITION" }
+    },
+    {
+      "id": "transicao/ordem/modo-livre",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "ReorderSteps" },
+      "then": { "ok": true, "status": "emAndamento" }
+    },
+    {
+      "id": "transicao/ordem/modo-fixo",
+      "given": { "fixture": "fixed", "actor": "child" },
+      "when": { "type": "ReorderSteps" },
+      "then": { "ok": false, "code": "INVALID_STEP_ORDER" }
+    },
+    {
+      "id": "transicao/timer/pausar",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "PauseTimer", "reason": "appExit" },
+      "then": { "ok": true, "status": "emAndamento", "timerState": "paused" }
+    },
+    {
+      "id": "transicao/timer/pausar-parado",
+      "given": { "fixture": "runningNoTimer", "actor": "child" },
+      "when": { "type": "PauseTimer", "reason": "appExit" },
+      "then": { "ok": false, "code": "TIMER_NOT_RUNNING" }
+    },
+    {
+      "id": "transicao/timer/retomar",
+      "given": { "fixture": "paused", "actor": "child" },
+      "when": { "type": "ResumeTimer" },
+      "then": { "ok": true, "status": "emAndamento", "timerState": "running" }
+    },
+    {
+      "id": "transicao/enviar/incompleta",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "SubmitOccurrence" },
+      "then": { "ok": false, "code": "INCOMPLETE_STEPS" }
+    },
+    {
+      "id": "transicao/enviar/aprova-sem-confirmacao",
+      "given": { "fixture": "runningComplete", "actor": "child" },
+      "when": { "type": "SubmitOccurrence" },
+      "then": { "ok": true, "status": "aprovada", "pointsGranted": 10 }
+    },
+    {
+      "id": "transicao/ajuda/pede",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "RequestHelp" },
+      "then": { "ok": true, "status": "aguardandoResponsavel", "waitReason": "pedidoDeAjuda" }
+    },
+    {
+      "id": "transicao/tempo/pede",
+      "given": { "fixture": "running", "actor": "child" },
+      "when": { "type": "RequestMoreTime" },
+      "then": { "ok": true, "status": "aguardandoResponsavel", "waitReason": "pedidoDeTempo" }
+    },
+    {
+      "id": "transicao/tempo/concede",
+      "given": { "fixture": "waitingTime", "actor": "parent" },
+      "when": { "type": "GrantMoreTime", "extraMs": 5000 },
+      "then": { "ok": true, "status": "emAndamento", "timerState": "running" }
+    },
+    {
+      "id": "transicao/tempo/nega",
+      "given": { "fixture": "waitingTime", "actor": "parent" },
+      "when": { "type": "DenyMoreTime" },
+      "then": { "ok": true, "status": "emAndamento" }
+    },
+    {
+      "id": "transicao/aprovar/exigida",
+      "given": { "fixture": "waitingExigida", "actor": "parent" },
+      "when": { "type": "Approve" },
+      "then": { "ok": true, "status": "aprovada", "pointsGranted": 10 }
+    },
+    {
+      "id": "transicao/aprovar/resposta-incorreta-nunca",
+      "given": { "fixture": "waitingWrong", "actor": "parent" },
+      "when": { "type": "Approve" },
+      "then": { "ok": false, "code": "INVALID_TRANSITION" }
+    },
+    {
+      "id": "transicao/aprovar/papel-crianca-negado",
+      "given": { "fixture": "waitingExigida", "actor": "child" },
+      "when": { "type": "Approve" },
+      "then": { "ok": false, "code": "ROLE_NOT_ALLOWED" }
+    },
+    {
+      "id": "transicao/relancar/resposta-incorreta",
+      "given": { "fixture": "waitingWrong", "actor": "parent" },
+      "when": { "type": "Relaunch", "feedback": "Tente de novo." },
+      "then": { "ok": true, "status": "emAndamento" }
+    },
+    {
+      "id": "transicao/cancelar/pendente",
+      "given": { "fixture": "pending", "actor": "parent" },
+      "when": { "type": "Cancel" },
+      "then": { "ok": true, "status": "cancelada", "pointsGranted": 0 }
+    }
+  ],
+  "rules": [
+    {
+      "id": "pontos/pai/aprovar",
+      "kind": "parentPoints",
+      "action": "approve",
+      "base": 10,
+      "expected": 5
+    },
+    {
+      "id": "pontos/pai/criar",
+      "kind": "parentPoints",
+      "action": "create",
+      "base": 10,
+      "expected": 2
+    },
+    {
+      "id": "pontos/pai/minimo-1",
+      "kind": "parentPoints",
+      "action": "create",
+      "base": 3,
+      "expected": 1
+    },
+    {
+      "id": "recorrencia/semanal",
+      "kind": "recurrence",
+      "recurrence": { "kind": "weekly", "days": ["mon", "wed"] },
+      "startsOn": "2026-03-02",
+      "from": "2026-03-02",
+      "to": "2026-03-09",
+      "expected": ["2026-03-02", "2026-03-04", "2026-03-09"]
+    },
+    {
+      "id": "recorrencia/a-cada-15",
+      "kind": "recurrence",
+      "recurrence": { "kind": "everyNDays", "days": 15 },
+      "startsOn": "2026-03-02",
+      "from": "2026-03-02",
+      "to": "2026-04-02",
+      "expected": ["2026-03-02", "2026-03-17", "2026-04-01"]
+    },
+    {
+      "id": "atrasada/dia-seguinte",
+      "kind": "late",
+      "status": "pendente",
+      "date": "2026-03-01",
+      "today": "2026-03-02",
+      "expected": true
+    },
+    {
+      "id": "atrasada/espera-responsavel-nao-atrasa",
+      "kind": "late",
+      "status": "aguardandoResponsavel",
+      "date": "2026-03-01",
+      "today": "2026-03-02",
+      "expected": false
+    },
+    {
+      "id": "timer/fora-do-app-nao-cobra",
+      "kind": "timer",
+      "limitMs": 60000,
+      "pauseAtMs": 10000,
+      "resumeAtMs": 50000,
+      "nowMs": 55000,
+      "expectedRemainingMs": 45000
+    },
+    {
+      "id": "escudo/um-uso-gratis-por-etapa",
+      "kind": "shield",
+      "expected": 1
+    },
+    {
+      "id": "ranking/so-base-de-aprovadas",
+      "kind": "ranking",
+      "entries": [
+        { "status": "aprovada", "pointsBase": 10, "pointsGranted": 10 },
+        { "status": "aprovada", "pointsBase": 5, "pointsGranted": 50 },
+        { "status": "cancelada", "pointsBase": 100, "pointsGranted": 100 }
+      ],
+      "expected": 15
+    }
+  ]
+}

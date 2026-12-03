@@ -1,0 +1,436 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { durationMs } from '../domain/duration.js';
+import type { DomainErrorCode } from '../domain/errors.js';
+import { id } from '../domain/ids.js';
+import {
+  applyChosenVersion,
+  isLate,
+  occurrenceFromChoiceGroup,
+  occurrenceFromTemplate,
+  occurrenceStepOf,
+  type Occurrence,
+  type OccurrenceStatus,
+  type WaitReason,
+} from '../domain/occurrence.js';
+import {
+  parentPointsFor,
+  computeRanking,
+  type ParentPointAction,
+} from '../domain/points.js';
+import {
+  everyNDaysRecurrence,
+  occurrenceDates,
+  weeklyRecurrence,
+  type Recurrence,
+  type Weekday,
+} from '../domain/recurrence.js';
+import {
+  createTimer,
+  isExpired,
+  pauseTimer,
+  remainingMs,
+  resumeTimer,
+  startTimer,
+  type TimerState,
+} from '../domain/timer.js';
+import { addMs, instantFromIso, localDate } from '../domain/time.js';
+import { quizStep } from '../domain/steps.js';
+import {
+  transition,
+  type ActorRole,
+  type CommandContext,
+  type OccurrenceCommand,
+} from '../domain/transition.js';
+import {
+  AT,
+  TODAY,
+  childId,
+  childMemberId,
+  familyId,
+  group,
+  groupOccurrence,
+  otherChildId,
+  otherFamilyId,
+  parentId,
+  quizStepId,
+  template,
+  version,
+} from '../domain/__fixtures__.js';
+
+type FixtureName =
+  | 'pending'
+  | 'running'
+  | 'runningNoTimer'
+  | 'runningNoShield'
+  | 'runningComplete'
+  | 'paused'
+  | 'group'
+  | 'groupChosen'
+  | 'approved'
+  | 'cancelled'
+  | 'fixed'
+  | 'waitingEssay'
+  | 'waitingExigida'
+  | 'waitingWrong'
+  | 'waitingHelp'
+  | 'waitingTime';
+
+type ActorName = 'parent' | 'child' | 'otherParent' | 'otherChild';
+
+type ContractCase = {
+  readonly id: string;
+  readonly given: { readonly fixture: FixtureName; readonly actor: ActorName };
+  readonly when: {
+    readonly type: OccurrenceCommand['type'];
+    readonly answer?: string;
+    readonly isCorrect?: boolean;
+    readonly stockAvailable?: boolean;
+    readonly template?: 'chosen' | 'outside';
+    readonly extraMs?: number;
+    readonly reason?: 'appExit' | 'help' | 'timeRequest';
+    readonly feedback?: string;
+  };
+  readonly then: {
+    readonly ok: boolean;
+    readonly status?: OccurrenceStatus;
+    readonly waitReason?: WaitReason;
+    readonly stepCompleted?: boolean;
+    readonly shieldRemaining?: number;
+    readonly timerState?: TimerState;
+    readonly pointsGranted?: number;
+    readonly versionNumber?: number;
+    readonly code?: DomainErrorCode;
+  };
+};
+
+type Rule = {
+  readonly id: string;
+  readonly kind: string;
+  readonly action?: ParentPointAction;
+  readonly base?: number;
+  readonly expected?: number;
+  readonly expectedRemainingMs?: number;
+  readonly recurrence?: Recurrence;
+  readonly startsOn?: string;
+  readonly from?: string;
+  readonly to?: string;
+  readonly status?: string;
+  readonly date?: string;
+  readonly today?: string;
+  readonly limitMs?: number;
+  readonly pauseAtMs?: number;
+  readonly resumeAtMs?: number;
+  readonly nowMs?: number;
+  readonly entries?: readonly {
+    readonly status: string;
+    readonly pointsBase: number;
+    readonly pointsGranted: number;
+  }[];
+};
+
+type Contract = {
+  readonly version: number;
+  readonly cases: readonly ContractCase[];
+  readonly rules: readonly Rule[];
+};
+
+const contract = JSON.parse(
+  readFileSync(
+    join(process.cwd(), 'packages/core/contracts/occurrence-transitions.v1.json'),
+    'utf8',
+  ),
+) as Contract;
+
+const timerFixture = (state: 'running' | 'paused') => {
+  const timer = createTimer(durationMs(60_000));
+  return state === 'running'
+    ? startTimer(timer, AT)
+    : pauseTimer(startTimer(timer, AT), AT);
+};
+
+function fixtureFor(name: FixtureName): Occurrence {
+  const base = occurrenceFromTemplate({
+    id: id<'OccurrenceId'>('occ-contract'),
+    template: template(),
+    version: version(),
+    localDate: TODAY,
+    createdAt: AT,
+  });
+
+  switch (name) {
+    case 'pending':
+      return base;
+    case 'running':
+      return freeze(base, { status: 'emAndamento', timer: timerFixture('running') });
+    case 'runningNoTimer':
+      return freeze(base, { status: 'emAndamento' });
+    case 'runningNoShield':
+      return freeze(base, {
+        status: 'emAndamento',
+        timer: timerFixture('running'),
+        steps: [{ ...base.steps[0]!, shieldUsesRemaining: 0 }],
+      });
+    case 'runningComplete':
+      return freeze(base, {
+        status: 'emAndamento',
+        timer: timerFixture('running'),
+        steps: [{ ...base.steps[0]!, completed: true }],
+      });
+    case 'paused':
+      return freeze(base, { status: 'emAndamento', timer: timerFixture('paused') });
+    case 'group':
+      return occurrenceFromChoiceGroup({
+        id: id<'OccurrenceId'>('occ-contract'),
+        group: group(),
+        localDate: TODAY,
+        createdAt: AT,
+      });
+    case 'groupChosen':
+      return applyChosenVersion(groupOccurrence(), version());
+    case 'approved':
+      return freeze(base, { status: 'aprovada', pointsGranted: 10 });
+    case 'cancelled':
+      return freeze(base, { status: 'cancelada' });
+    case 'fixed':
+      return freeze(base, {
+        status: 'emAndamento',
+        stepOrderMode: 'fixed',
+        timer: timerFixture('running'),
+      });
+    case 'waitingEssay':
+      return freeze(base, { status: 'aguardandoResponsavel', waitReason: 'dissertativa' });
+    case 'waitingExigida':
+      return freeze(base, { status: 'aguardandoResponsavel', waitReason: 'exigida' });
+    case 'waitingWrong':
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'respostaIncorreta',
+        timer: timerFixture('paused'),
+      });
+    case 'waitingHelp':
+      return freeze(base, { status: 'aguardandoResponsavel', waitReason: 'pedidoDeAjuda' });
+    case 'waitingTime':
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'pedidoDeTempo',
+        timer: timerFixture('paused'),
+      });
+  }
+}
+
+function freeze(occurrence: Occurrence, patch: Partial<Occurrence>): Occurrence {
+  return Object.freeze({ ...occurrence, ...patch });
+}
+
+function contextFor(actor: ActorName): CommandContext {
+  switch (actor) {
+    case 'parent':
+      return { actor: { role: 'parent', memberId: parentId, familyId }, at: AT };
+    case 'child':
+      return {
+        actor: { role: 'child', memberId: childMemberId, familyId, childId },
+        at: AT,
+      };
+    case 'otherParent':
+      return {
+        actor: { role: 'parent', memberId: parentId, familyId: otherFamilyId },
+        at: AT,
+      };
+    case 'otherChild':
+      return {
+        actor: { role: 'child', memberId: childMemberId, familyId, childId: otherChildId },
+        at: AT,
+      };
+  }
+}
+
+function commandFor(input: ContractCase['when']): OccurrenceCommand {
+  const answer = input.answer ?? '4';
+  const isCorrect = input.isCorrect ?? false;
+
+  switch (input.type) {
+    case 'StartOccurrence':
+      return { type: input.type };
+    case 'AnswerStep':
+      return { type: input.type, stepId: quizStepId, answer, isCorrect };
+    case 'UseShield':
+      return {
+        type: input.type,
+        stepId: quizStepId,
+        stockAvailable: input.stockAvailable ?? false,
+      };
+    case 'ChooseOption':
+      return {
+        type: input.type,
+        version:
+          input.template === 'outside'
+            ? version({ templateId: id<'TemplateId'>('tpl-outside') })
+            : version(),
+      };
+    case 'ReorderSteps':
+      return { type: input.type, stepOrder: [quizStepId] };
+    case 'PauseTimer':
+      return { type: input.type, reason: input.reason ?? 'appExit' };
+    case 'ResumeTimer':
+      return { type: input.type };
+    case 'SubmitOccurrence':
+      return { type: input.type };
+    case 'RequestHelp':
+      return { type: input.type };
+    case 'Relaunch':
+      return {
+        type: input.type,
+        ...(input.feedback === undefined
+          ? {}
+          : {
+              feedback: { message: input.feedback, at: AT, authorId: parentId },
+            }),
+      };
+    case 'Approve':
+      return { type: input.type };
+    case 'Cancel':
+      return { type: input.type };
+    case 'RequestMoreTime':
+      return { type: input.type };
+    case 'GrantMoreTime':
+      return { type: input.type, extraMs: input.extraMs ?? 5_000 };
+    case 'DenyMoreTime':
+      return { type: input.type };
+  }
+}
+
+function checkRule(rule: Rule): void {
+  switch (rule.kind) {
+    case 'parentPoints':
+      expect(parentPointsFor(rule.base ?? 0, rule.action ?? 'create')).toBe(rule.expected);
+      return;
+    case 'recurrence': {
+      const source = rule.recurrence;
+      const recurrence =
+        source?.kind === 'weekly'
+          ? weeklyRecurrence(source.days as readonly Weekday[])
+          : everyNDaysRecurrence(
+              (source?.kind === 'everyNDays' ? source.days : 15) as 15 | 30,
+            );
+      expect(
+        occurrenceDates(
+          recurrence,
+          localDate(rule.startsOn ?? '2026-03-02'),
+          localDate(rule.from ?? '2026-03-02'),
+          localDate(rule.to ?? '2026-03-02'),
+        ),
+      ).toEqual(rule.expected);
+      return;
+    }
+    case 'late':
+      expect(
+        isLate(
+          freeze(occurrenceFromTemplate({
+            id: id<'OccurrenceId'>('occ-rule'),
+            template: template(),
+            version: version(),
+            localDate: localDate(rule.date ?? '2026-03-02'),
+            createdAt: AT,
+          }), { status: rule.status as OccurrenceStatus }),
+          localDate(rule.today ?? '2026-03-02'),
+        ),
+      ).toBe(rule.expected);
+      return;
+    case 'timer': {
+      const base = instantFromIso('2026-03-02T12:00:00.000Z');
+      const timer = resumeTimer(
+        pauseTimer(
+          startTimer(createTimer(durationMs(rule.limitMs ?? 60_000)), base),
+          addMs(base, rule.pauseAtMs ?? 0),
+        ),
+        addMs(base, rule.resumeAtMs ?? 0),
+      );
+      expect(remainingMs(timer, addMs(base, rule.nowMs ?? 0))).toBe(rule.expectedRemainingMs);
+      expect(isExpired(timer, addMs(base, 10_000_000))).toBe(true);
+      return;
+    }
+    case 'shield': {
+      const step = quizStep({
+        id: quizStepId,
+        question: 'Quanto e 2 + 2?',
+        correctAnswer: '4',
+        shieldEnabled: true,
+      });
+      expect(occurrenceStepOf(step).shieldUsesRemaining).toBe(rule.expected);
+      return;
+    }
+    case 'ranking': {
+      const entries = (rule.entries ?? []).map((entry) => ({
+        childId,
+        status: entry.status,
+        pointsBase: entry.pointsBase,
+        pointsGranted: entry.pointsGranted,
+      }));
+      const ranking = computeRanking(entries);
+      expect(ranking[0]?.points).toBe(rule.expected);
+      return;
+    }
+    default:
+      throw new Error(`Regra desconhecida: ${rule.kind}`);
+  }
+}
+
+describe('contrato occurrence-transitions.v1.json', () => {
+  it('tem versao 1 e ids unicos', () => {
+    expect(contract.version).toBe(1);
+    const ids = [...contract.cases, ...contract.rules].map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it.each(contract.cases.map((item) => [item.id, item] as const))(
+    'caso %s',
+    (_id, contractCase) => {
+      const result = transition(
+        fixtureFor(contractCase.given.fixture),
+        commandFor(contractCase.when),
+        contextFor(contractCase.given.actor),
+      );
+
+      expect(result.ok).toBe(contractCase.then.ok);
+
+      if (!result.ok) {
+        expect(result.error.code).toBe(contractCase.then.code);
+        return;
+      }
+
+      const occurrence = result.value.occurrence;
+      if (contractCase.then.status !== undefined) {
+        expect(occurrence.status).toBe(contractCase.then.status);
+      }
+      if (contractCase.then.waitReason !== undefined) {
+        expect(occurrence.waitReason).toBe(contractCase.then.waitReason);
+      }
+      if (contractCase.then.stepCompleted !== undefined) {
+        expect(occurrence.steps[0]?.completed).toBe(contractCase.then.stepCompleted);
+      }
+      if (contractCase.then.shieldRemaining !== undefined) {
+        expect(occurrence.steps[0]?.shieldUsesRemaining).toBe(
+          contractCase.then.shieldRemaining,
+        );
+      }
+      if (contractCase.then.timerState !== undefined) {
+        expect(occurrence.timer?.state).toBe(contractCase.then.timerState);
+      }
+      if (contractCase.then.pointsGranted !== undefined) {
+        expect(occurrence.pointsGranted).toBe(contractCase.then.pointsGranted);
+      }
+      if (contractCase.then.versionNumber !== undefined) {
+        expect(occurrence.versionNumber).toBe(contractCase.then.versionNumber);
+      }
+    },
+  );
+
+  it.each(contract.rules.map((item) => [item.id, item] as const))('regra %s', (_id, rule) => {
+    expect(() => checkRule(rule)).not.toThrow();
+  });
+});
+
+// Mantem os imports de papel usados na tipagem do contrato.
+const _roles: readonly ActorRole[] = ['parent', 'child'];
+void _roles;
