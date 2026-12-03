@@ -35,6 +35,21 @@ const probes = [
     code: "import { APP_NAME } from '@tarefitas/web';\n\nexport const value = APP_NAME;\n",
   },
   {
+    name: 'domain nao importa application',
+    filePath: 'packages/core/src/domain/__probe__/application.ts',
+    code: "import { createApplication } from '../../application/index.js';\n\nexport const value = createApplication;\n",
+  },
+  {
+    name: 'domain nao importa infraestrutura',
+    filePath: 'packages/core/src/domain/__probe__/infrastructure.ts',
+    code: "import { db } from '../../infrastructure/db.js';\n\nexport const value = db;\n",
+  },
+  {
+    name: 'application nao importa infraestrutura',
+    filePath: 'packages/core/src/application/__probe__/infrastructure.ts',
+    code: "import { db } from '../../infrastructure/db.js';\n\nexport const value = db;\n",
+  },
+  {
     name: 'UI nao importa o app web',
     filePath: 'packages/ui/src/__probe__/web.ts',
     code: "import { APP_NAME } from '@tarefitas/web';\n\nexport const value = APP_NAME;\n",

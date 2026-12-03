@@ -21,6 +21,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "node scripts/test-tz.mjs UTC",
     "test:sp": "node scripts/test-tz.mjs America/Sao_Paulo",
+    "test:coverage": "node scripts/test-tz.mjs UTC --coverage",
     "lint:boundaries": "node scripts/check-boundaries.mjs",
     "health": "node --env-file-if-exists=apps/web/.env.local --env-file-if-exists=.env.local scripts/health-check.mjs"
   },

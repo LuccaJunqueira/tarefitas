@@ -17,6 +17,23 @@ const config = {
     '^@/(.*)$': '<rootDir>/apps/web/src/$1',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
+  collectCoverageFrom: [
+    'packages/core/src/domain/**/*.ts',
+    'packages/core/src/application/**/*.ts',
+    '!**/*.test.ts',
+    '!**/__fixtures__.ts',
+  ],
+  coverageDirectory: '<rootDir>/coverage',
+  coverageReporters: ['text', 'lcov'],
+  // Piso do runbook (Stmts/Branch/Funcs/Lines). E piso, nao meta a relaxar.
+  coverageThreshold: {
+    global: {
+      statements: 90,
+      branches: 90,
+      functions: 90,
+      lines: 85,
+    },
+  },
   clearMocks: true,
 };
 

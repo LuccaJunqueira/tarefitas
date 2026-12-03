@@ -11,6 +11,17 @@ const coreBoundaryPatterns = [
     group: ['@tarefitas/ui', '@tarefitas/web', '../../apps/*', '../../../apps/*'],
     message: 'O core nao pode importar pacotes de UI nem apps.',
   },
+  {
+    group: ['**/infrastructure/**', '../infrastructure/*', '../../infrastructure/*'],
+    message: 'O core nao pode importar infraestrutura.',
+  },
+];
+
+const domainBoundaryPatterns = [
+  {
+    group: ['**/application/**', '../application/*', '../../application/*'],
+    message: 'O domain nao pode importar a application.',
+  },
 ];
 
 export default defineConfig([
@@ -43,6 +54,16 @@ export default defineConfig([
     files: ['packages/core/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: coreBoundaryPatterns }],
+    },
+  },
+  {
+    // O domain e o nucleo puro: nada de application, infraestrutura ou framework.
+    files: ['packages/core/src/domain/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [...coreBoundaryPatterns, ...domainBoundaryPatterns] },
+      ],
     },
   },
   {
