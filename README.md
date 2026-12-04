@@ -48,6 +48,14 @@ O app sobe em `http://localhost:3000`. Rotas desta etapa:
 
 Rode lint, typecheck, testes e build **em sequencia**, nunca em paralelo.
 
+## Limitacoes conhecidas
+
+- **Timer com o aplicativo encerrado sem aviso.** O cronometro so pausa quando o
+  aplicativo envia `PauseTimer` ao sair. Se o processo for encerrado sem esse
+  aviso, o tempo ate a proxima retomada conta normalmente. A valvula prevista e
+  o pedido de mais tempo: a crianca pede e o responsavel decide com o contexto,
+  concedendo ou negando tempo extra. "Expirado" nunca e gravado; e calculado.
+
 ## Variaveis de ambiente
 
 Copie `.env.example` para `apps/web/.env.local` (o Next le o arquivo a partir de
