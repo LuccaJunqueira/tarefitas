@@ -38,6 +38,7 @@ export function createApplication(deps: ApplicationDeps) {
     ResumeTimer: occurrence.resumeTimer,
     SubmitOccurrence: occurrence.submit,
     RequestHelp: occurrence.requestHelp,
+    RespondToHelp: occurrence.respondToHelp,
     Relaunch: occurrence.relaunch,
     Approve: occurrence.approve,
     Cancel: occurrence.cancel,

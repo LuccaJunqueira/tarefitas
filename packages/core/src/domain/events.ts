@@ -12,6 +12,7 @@ export type OccurrenceEventType =
   | 'TimerResumed'
   | 'OccurrenceSubmitted'
   | 'HelpRequested'
+  | 'HelpAnswered'
   | 'MoreTimeRequested'
   | 'MoreTimeGranted'
   | 'MoreTimeDenied'

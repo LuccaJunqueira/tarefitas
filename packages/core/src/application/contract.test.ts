@@ -12,6 +12,7 @@ import {
   occurrenceStepOf,
   type Occurrence,
   type OccurrenceStatus,
+  type OccurrenceStep,
   type WaitReason,
 } from '../domain/occurrence.js';
 import {
@@ -73,7 +74,10 @@ type FixtureName =
   | 'fixed'
   | 'waitingEssay'
   | 'waitingExigida'
+  | 'waitingExigidaMulti'
+  | 'waitingExigidaFeedback'
   | 'waitingWrong'
+  | 'waitingWrongMulti'
   | 'waitingHelp'
   | 'waitingTime';
 
@@ -91,15 +95,19 @@ type ContractCase = {
     readonly extraMs?: number;
     readonly reason?: 'appExit' | 'help' | 'timeRequest';
     readonly feedback?: string;
+    readonly stepIdsToRedo?: readonly string[];
   };
   readonly then: {
     readonly ok: boolean;
     readonly status?: OccurrenceStatus;
     readonly waitReason?: WaitReason;
     readonly stepCompleted?: boolean;
+    readonly completedSteps?: readonly boolean[];
     readonly shieldRemaining?: number;
     readonly lastResult?: 'correct' | 'wrong';
+    readonly lastResults?: readonly ('correct' | 'wrong' | null)[];
     readonly round?: number;
+    readonly feedback?: string | null;
     readonly timerState?: TimerState;
     readonly pointsGranted?: number;
     readonly versionNumber?: number;
@@ -153,6 +161,17 @@ const timerFixture = (state: 'running' | 'paused') => {
     : pauseTimer(startTimer(timer, AT), AT);
 };
 
+const secondStepId = id<'StepId'>('step-second');
+const thirdStepId = id<'StepId'>('step-third');
+
+function firstStepOf(occurrence: Occurrence): OccurrenceStep {
+  const [step] = occurrence.steps;
+  if (step === undefined) {
+    throw new Error('Fixture sem etapa.');
+  }
+  return step;
+}
+
 function fixtureFor(name: FixtureName): Occurrence {
   const base = occurrenceFromTemplate({
     id: id<'OccurrenceId'>('occ-contract'),
@@ -205,15 +224,92 @@ function fixtureFor(name: FixtureName): Occurrence {
     case 'waitingEssay':
       return freeze(base, { status: 'aguardandoResponsavel', waitReason: 'dissertativa' });
     case 'waitingExigida':
-      return freeze(base, { status: 'aguardandoResponsavel', waitReason: 'exigida' });
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'exigida',
+        steps: [{ ...firstStepOf(base), completed: true, attempts: 1 }],
+      });
+    case 'waitingExigidaMulti':
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'exigida',
+        timer: timerFixture('paused'),
+        steps: [
+          { ...firstStepOf(base), completed: true, attempts: 1, lastResult: 'correct' },
+          {
+            stepId: secondStepId,
+            kind: 'quiz',
+            autoCorrected: true,
+            attempts: 1,
+            shieldUsesRemaining: 0,
+            completed: true,
+            lastResult: 'correct',
+          },
+        ],
+        stepOrder: [quizStepId, secondStepId],
+      });
+    case 'waitingExigidaFeedback':
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'exigida',
+        feedback: 'Recado antigo.',
+        steps: [{ ...firstStepOf(base), completed: true }],
+      });
     case 'waitingWrong':
       return freeze(base, {
         status: 'aguardandoResponsavel',
         waitReason: 'respostaIncorreta',
         timer: timerFixture('paused'),
+        steps: [
+          {
+            ...firstStepOf(base),
+            attempts: 1,
+            shieldUsesRemaining: 0,
+            lastAnswer: '5',
+            lastResult: 'wrong',
+          },
+        ],
+      });
+    case 'waitingWrongMulti':
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'respostaIncorreta',
+        timer: timerFixture('paused'),
+        steps: [
+          {
+            ...firstStepOf(base),
+            attempts: 2,
+            shieldUsesRemaining: 0,
+            lastAnswer: '5',
+            lastResult: 'wrong',
+          },
+          {
+            stepId: secondStepId,
+            kind: 'quiz',
+            autoCorrected: true,
+            attempts: 1,
+            shieldUsesRemaining: 0,
+            completed: true,
+            lastAnswer: '4',
+            lastResult: 'correct',
+          },
+          {
+            stepId: thirdStepId,
+            kind: 'essay',
+            attempts: 0,
+            shieldUsesRemaining: 0,
+            completed: false,
+          },
+        ],
+        stepOrder: [quizStepId, secondStepId, thirdStepId],
       });
     case 'waitingHelp':
-      return freeze(base, { status: 'aguardandoResponsavel', waitReason: 'pedidoDeAjuda' });
+      return freeze(base, {
+        status: 'aguardandoResponsavel',
+        waitReason: 'pedidoDeAjuda',
+        timer: timerFixture('paused'),
+        steps: [{ ...firstStepOf(base), completed: true, attempts: 1 }],
+      });
     case 'waitingTime':
       return freeze(base, {
         status: 'aguardandoResponsavel',
@@ -282,6 +378,15 @@ function commandFor(input: ContractCase['when']): OccurrenceCommand {
       return { type: input.type };
     case 'RequestHelp':
       return { type: input.type };
+    case 'RespondToHelp':
+      return {
+        type: input.type,
+        ...(input.feedback === undefined
+          ? {}
+          : {
+              feedback: { message: input.feedback, at: AT, authorId: parentId },
+            }),
+      };
     case 'Relaunch':
       return {
         type: input.type,
@@ -290,6 +395,9 @@ function commandFor(input: ContractCase['when']): OccurrenceCommand {
           : {
               feedback: { message: input.feedback, at: AT, authorId: parentId },
             }),
+        ...(input.stepIdsToRedo === undefined
+          ? {}
+          : { stepIdsToRedo: input.stepIdsToRedo.map((stepId) => id<'StepId'>(stepId)) }),
       };
     case 'Approve':
       return { type: input.type };
@@ -415,6 +523,19 @@ describe('contrato occurrence-transitions.v1.json', () => {
       }
       if (contractCase.then.stepCompleted !== undefined) {
         expect(occurrence.steps[0]?.completed).toBe(contractCase.then.stepCompleted);
+      }
+      if (contractCase.then.completedSteps !== undefined) {
+        expect(occurrence.steps.map((step) => step.completed)).toEqual(
+          contractCase.then.completedSteps,
+        );
+      }
+      if (contractCase.then.lastResults !== undefined) {
+        expect(occurrence.steps.map((step) => step.lastResult ?? null)).toEqual(
+          contractCase.then.lastResults,
+        );
+      }
+      if (contractCase.then.feedback !== undefined) {
+        expect(occurrence.feedback).toBe(contractCase.then.feedback ?? undefined);
       }
       if (contractCase.then.shieldRemaining !== undefined) {
         expect(occurrence.steps[0]?.shieldUsesRemaining).toBe(

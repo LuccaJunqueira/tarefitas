@@ -174,7 +174,88 @@
       "id": "transicao/relancar/resposta-incorreta",
       "given": { "fixture": "waitingWrong", "actor": "parent" },
       "when": { "type": "Relaunch", "feedback": "Tente de novo." },
-      "then": { "ok": true, "status": "emAndamento", "round": 2 }
+      "then": {
+        "ok": true,
+        "status": "emAndamento",
+        "round": 2,
+        "completedSteps": [false],
+        "lastResults": [null],
+        "feedback": "Tente de novo.",
+        "timerState": "running"
+      }
+    },
+    {
+      "id": "transicao/relancar/ajuda-nao-relanca",
+      "given": { "fixture": "waitingHelp", "actor": "parent" },
+      "when": { "type": "Relaunch" },
+      "then": { "ok": false, "code": "INVALID_TRANSITION" }
+    },
+    {
+      "id": "transicao/relancar/incorreta-so-refaz-erradas",
+      "given": { "fixture": "waitingWrongMulti", "actor": "parent" },
+      "when": { "type": "Relaunch" },
+      "then": {
+        "ok": true,
+        "status": "emAndamento",
+        "round": 2,
+        "completedSteps": [false, true, false],
+        "lastResults": [null, "correct", null]
+      }
+    },
+    {
+      "id": "transicao/relancar/exigida-uma-etapa-implicita",
+      "given": { "fixture": "waitingExigida", "actor": "parent" },
+      "when": { "type": "Relaunch" },
+      "then": { "ok": true, "status": "emAndamento", "completedSteps": [false] }
+    },
+    {
+      "id": "transicao/relancar/exigida-varias-sem-selecao",
+      "given": { "fixture": "waitingExigidaMulti", "actor": "parent" },
+      "when": { "type": "Relaunch" },
+      "then": { "ok": false, "code": "INVALID_STEP_SELECTION" }
+    },
+    {
+      "id": "transicao/relancar/exigida-varias-com-selecao",
+      "given": { "fixture": "waitingExigidaMulti", "actor": "parent" },
+      "when": { "type": "Relaunch", "stepIdsToRedo": ["step-quiz"] },
+      "then": { "ok": true, "status": "emAndamento", "completedSteps": [false, true] }
+    },
+    {
+      "id": "transicao/relancar/etapa-fora-da-ocorrencia",
+      "given": { "fixture": "waitingExigidaMulti", "actor": "parent" },
+      "when": { "type": "Relaunch", "stepIdsToRedo": ["nao-existe"] },
+      "then": { "ok": false, "code": "INVALID_STEP_SELECTION" }
+    },
+    {
+      "id": "transicao/relancar/sem-recado-limpa-feedback",
+      "given": { "fixture": "waitingExigidaFeedback", "actor": "parent" },
+      "when": { "type": "Relaunch" },
+      "then": { "ok": true, "status": "emAndamento", "feedback": null }
+    },
+    {
+      "id": "transicao/ajuda/responder",
+      "given": { "fixture": "waitingHelp", "actor": "parent" },
+      "when": { "type": "RespondToHelp", "feedback": "Vamos juntos." },
+      "then": {
+        "ok": true,
+        "status": "emAndamento",
+        "round": 1,
+        "completedSteps": [true],
+        "feedback": "Vamos juntos.",
+        "timerState": "running"
+      }
+    },
+    {
+      "id": "transicao/ajuda/sem-pedido",
+      "given": { "fixture": "waitingWrong", "actor": "parent" },
+      "when": { "type": "RespondToHelp" },
+      "then": { "ok": false, "code": "INVALID_TRANSITION" }
+    },
+    {
+      "id": "transicao/ajuda/papel-crianca-negado",
+      "given": { "fixture": "waitingHelp", "actor": "child" },
+      "when": { "type": "RespondToHelp" },
+      "then": { "ok": false, "code": "ROLE_NOT_ALLOWED" }
     },
     {
       "id": "transicao/cancelar/pendente",

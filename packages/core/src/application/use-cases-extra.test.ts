@@ -367,21 +367,36 @@ describe('comandos em casos de borda', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('relancar sem recado usa o comando sem feedback', async () => {
+  it('relancar escolhe etapas e guarda o feedback', async () => {
     const { app } = setup();
-    await createBasicTask(app, { recurrence: singleRecurrence(TODAY) });
+    await createBasicTask(app, {
+      recurrence: singleRecurrence(TODAY),
+      requiresConfirmation: true,
+    });
     const generated = await generate(app);
     const occurrence = generated.created[0]!;
     await app.StartOccurrence({ context: childContext, occurrenceId: occurrence.id });
-    await app.RequestHelp({ context: childContext, occurrenceId: occurrence.id });
+    await app.AnswerStep({
+      context: childContext,
+      occurrenceId: occurrence.id,
+      stepId: quizStepId,
+      answer: '4',
+    });
+    await app.SubmitOccurrence({ context: childContext, occurrenceId: occurrence.id });
 
     const result = await app.Relaunch({
       context: parentContext,
       occurrenceId: occurrence.id,
+      stepIdsToRedo: [quizStepId],
+      feedback: 'Refaca com calma.',
     });
+
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.occurrence.feedback).toBeUndefined();
+      expect(result.value.occurrence.status).toBe('emAndamento');
+      expect(result.value.occurrence.round).toBe(2);
+      expect(result.value.occurrence.steps[0]?.completed).toBe(false);
+      expect(result.value.occurrence.feedback).toBe('Refaca com calma.');
     }
   });
 });

@@ -701,20 +701,22 @@ describe('ChooseOption, ReorderSteps e timer', () => {
 });
 
 describe('ajuda, tempo extra e cancelamento', () => {
-  it('pedido de ajuda espera e relancar volta com feedback', async () => {
+  it('pedido de ajuda espera e responder volta com feedback', async () => {
     const { app } = setup();
     const running = await startedQuiz(app);
 
     const help = await app.RequestHelp({ context: childContext, occurrenceId: running.id });
     expect(item(help).waitReason).toBe('pedidoDeAjuda');
 
-    const relaunched = await app.Relaunch({
+    const answered = await app.RespondToHelp({
       context: parentContext,
       occurrenceId: running.id,
       feedback: 'Tente de novo.',
     });
-    expect(item(relaunched).status).toBe('emAndamento');
-    expect(item(relaunched).feedback).toBe('Tente de novo.');
+    expect(item(answered).status).toBe('emAndamento');
+    expect(item(answered).feedback).toBe('Tente de novo.');
+    expect(item(answered).round).toBe(1);
+    expect(item(answered).steps).toEqual(item(help).steps);
   });
 
   it('pedido de tempo concede ou nega', async () => {

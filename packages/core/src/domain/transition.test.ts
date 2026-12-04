@@ -1,7 +1,7 @@
 import { durationMs } from './duration.js';
 import { DomainError, type DomainErrorCode } from './errors.js';
 import { id } from './ids.js';
-import { isUntouched, type Occurrence, type OccurrenceStatus, type WaitReason } from './occurrence.js';
+import { isUntouched, type Occurrence, type OccurrenceStatus, type OccurrenceStep, type WaitReason } from './occurrence.js';
 import { essayStep } from './steps.js';
 import { createTimer, pauseTimer, startTimer } from './timer.js';
 import { instantFromIso, localDate } from './time.js';
@@ -57,14 +57,7 @@ function twoStepPending(): Occurrence {
   return occurrence({
     stepOrderMode: 'child',
     steps: [
-      {
-        stepId: quizStepId,
-        kind: 'quiz',
-        autoCorrected: true,
-        attempts: 0,
-        shieldUsesRemaining: 1,
-        completed: false,
-      },
+      quizOccurrenceStep(1),
       {
         stepId: essayStepId,
         kind: 'essay',
@@ -75,6 +68,17 @@ function twoStepPending(): Occurrence {
     ],
     stepOrder: [quizStepId, essayStepId],
   });
+}
+
+function quizOccurrenceStep(shieldUsesRemaining: number): OccurrenceStep {
+  return {
+    stepId: quizStepId,
+    kind: 'quiz',
+    autoCorrected: true,
+    attempts: 0,
+    shieldUsesRemaining,
+    completed: false,
+  };
 }
 
 function commandForPending(type: OccurrenceCommand['type']): OccurrenceCommand {
@@ -102,6 +106,8 @@ function commandFor(type: OccurrenceCommand['type']): OccurrenceCommand {
     case 'SubmitOccurrence':
       return { type };
     case 'RequestHelp':
+      return { type };
+    case 'RespondToHelp':
       return { type };
     case 'Relaunch':
       return { type };
@@ -138,6 +144,8 @@ function fixtureFor(type: OccurrenceCommand['type']): Occurrence {
       return running({ steps: [{ ...running().steps[0]!, completed: true }] });
     case 'RequestHelp':
       return running();
+    case 'RespondToHelp':
+      return waiting('pedidoDeAjuda');
     case 'Relaunch':
       return waiting('respostaIncorreta');
     case 'Approve':
@@ -530,6 +538,51 @@ describe('timer, ajuda e tempo', () => {
     expect(next.timer?.state).toBe('paused');
   });
 
+  it('responder a ajuda retoma o timer sem refazer etapa nem trocar a rodada', () => {
+    const asked = expectOk(transition(running(), { type: 'RequestHelp' }, contextFor('child')));
+    const answered = expectOk(
+      transition(
+        asked,
+        {
+          type: 'RespondToHelp',
+          feedback: {
+            message: 'Vamos juntos.',
+            at: AT,
+            authorId: parentId,
+          },
+        },
+        contextFor('parent'),
+      ),
+    );
+
+    expect(answered.status).toBe('emAndamento');
+    expect(answered.waitReason).toBeUndefined();
+    expect(answered.round).toBe(1);
+    expect(answered.steps).toBe(asked.steps);
+    expect(answered.timer?.state).toBe('running');
+    expect(answered.feedback).toBe('Vamos juntos.');
+  });
+
+  it('responder a ajuda de tarefa pendente inicia o timer e marca o comeco', () => {
+    const pending = occurrence({ timer: createTimer(durationMs(60_000)) });
+    const asked = expectOk(transition(pending, { type: 'RequestHelp' }, contextFor('child')));
+    expect(asked.timer?.state).toBe('notStarted');
+
+    const answered = expectOk(
+      transition(asked, { type: 'RespondToHelp' }, contextFor('parent')),
+    );
+    expect(answered.startedAt).toBe(AT);
+    expect(answered.timer?.state).toBe('running');
+    expect(answered.feedback).toBeUndefined();
+  });
+
+  it('responder sem pedido de ajuda falha', () => {
+    expectError(
+      transition(running(), { type: 'RespondToHelp' }, contextFor('parent')),
+      'INVALID_TRANSITION',
+    );
+  });
+
   it('pedido de tempo espera, conceder aumenta e retoma, negar retoma sem aumentar', () => {
     const asked = expectOk(transition(running(), { type: 'RequestMoreTime' }, contextFor('child')));
     expect(asked.waitReason).toBe('pedidoDeTempo');
@@ -606,9 +659,29 @@ describe('envio, aprovacao, relancamento e cancelamento', () => {
     );
   });
 
-  it('relancar volta para a crianca, limpa etapas e guarda o feedback', () => {
+  it('relancar refaz so a etapa errada, preserva a certa e guarda o feedback', () => {
     const value = waiting('respostaIncorreta', {
-      steps: [{ ...waiting('respostaIncorreta').steps[0]!, completed: true, attempts: 2 }],
+      steps: [
+        {
+          stepId: quizStepId,
+          kind: 'quiz',
+          autoCorrected: true,
+          attempts: 2,
+          shieldUsesRemaining: 0,
+          completed: false,
+          lastAnswer: '5',
+          lastResult: 'wrong',
+        },
+        {
+          stepId: essayStepId,
+          kind: 'essay',
+          attempts: 1,
+          shieldUsesRemaining: 0,
+          completed: true,
+          lastAnswer: 'Meu texto.',
+        },
+      ],
+      stepOrder: [quizStepId, essayStepId],
     });
 
     const next = expectOk(
@@ -628,9 +701,82 @@ describe('envio, aprovacao, relancamento e cancelamento', () => {
 
     expect(next.status).toBe('emAndamento');
     expect(next.steps[0]?.completed).toBe(false);
+    expect(next.steps[0]?.lastAnswer).toBeUndefined();
+    expect(next.steps[0]?.lastResult).toBeUndefined();
     expect(next.steps[0]?.attempts).toBe(2);
+    expect(next.steps[1]?.completed).toBe(true);
+    expect(next.steps[1]?.lastAnswer).toBe('Meu texto.');
     expect(next.round).toBe(2);
     expect(next.feedback).toBe('Tente de novo com calma.');
+    expect(next.timer?.state).toBe('running');
+  });
+
+  it('relancar espera de uma etapa refaz a etapa implicitamente', () => {
+    const value = waiting('exigida', {
+      steps: [{ ...quizOccurrenceStep(1), completed: true, attempts: 1 }],
+    });
+
+    const next = expectOk(transition(value, { type: 'Relaunch' }, contextFor('parent')));
+    expect(next.steps[0]?.completed).toBe(false);
+    expect(next.steps[0]?.attempts).toBe(1);
+    expect(next.round).toBe(2);
+  });
+
+  it('relancar espera com varias etapas exige selecao valida', () => {
+    const value = waiting('exigida', {
+      steps: [
+        { ...quizOccurrenceStep(1), completed: true, attempts: 1 },
+        {
+          stepId: essayStepId,
+          kind: 'essay',
+          attempts: 1,
+          shieldUsesRemaining: 0,
+          completed: true,
+        },
+      ],
+      stepOrder: [quizStepId, essayStepId],
+    });
+
+    expectError(
+      transition(value, { type: 'Relaunch' }, contextFor('parent')),
+      'INVALID_STEP_SELECTION',
+    );
+
+    expectError(
+      transition(
+        value,
+        { type: 'Relaunch', stepIdsToRedo: [id<'StepId'>('nao-existe')] },
+        contextFor('parent'),
+      ),
+      'INVALID_STEP_SELECTION',
+    );
+
+    const next = expectOk(
+      transition(
+        value,
+        { type: 'Relaunch', stepIdsToRedo: [quizStepId] },
+        contextFor('parent'),
+      ),
+    );
+    expect(next.steps[0]?.completed).toBe(false);
+    expect(next.steps[1]?.completed).toBe(true);
+  });
+
+  it('relancar sem recado limpa o feedback exibido', () => {
+    const value = waiting('exigida', {
+      feedback: 'Recado antigo.',
+      steps: [{ ...quizOccurrenceStep(1), completed: true }],
+    });
+
+    const next = expectOk(transition(value, { type: 'Relaunch' }, contextFor('parent')));
+    expect(next.feedback).toBeUndefined();
+  });
+
+  it('relancar nao aceita pedido de ajuda', () => {
+    expectError(
+      transition(waiting('pedidoDeAjuda'), { type: 'Relaunch' }, contextFor('parent')),
+      'INVALID_TRANSITION',
+    );
   });
 
   it('cancelar encerra sem pontos e nao altera as futuras', () => {

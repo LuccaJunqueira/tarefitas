@@ -141,7 +141,7 @@ export function createOccurrenceCommands(deps: ApplicationDeps) {
   const requestHelp = (input: Context & { occurrenceId: Occurrence['id'] }) =>
     runCommand(deps, input.occurrenceId, () => ({ type: 'RequestHelp' }), input.context);
 
-  const relaunch = (
+  const respondToHelp = (
     input: Context & { occurrenceId: Occurrence['id']; feedback?: string },
   ) => {
     const feedback: Feedback | undefined =
@@ -156,7 +156,35 @@ export function createOccurrenceCommands(deps: ApplicationDeps) {
     return runCommand(
       deps,
       input.occurrenceId,
-      () => ({ type: 'Relaunch', ...(feedback === undefined ? {} : { feedback }) }),
+      () => ({ type: 'RespondToHelp', ...(feedback === undefined ? {} : { feedback }) }),
+      input.context,
+    );
+  };
+
+  const relaunch = (
+    input: Context & {
+      occurrenceId: Occurrence['id'];
+      feedback?: string;
+      stepIdsToRedo?: readonly StepId[];
+    },
+  ) => {
+    const feedback: Feedback | undefined =
+      input.feedback === undefined
+        ? undefined
+        : {
+            message: input.feedback,
+            at: input.context.at,
+            authorId: input.context.actor.memberId,
+          };
+
+    return runCommand(
+      deps,
+      input.occurrenceId,
+      () => ({
+        type: 'Relaunch',
+        ...(feedback === undefined ? {} : { feedback }),
+        ...(input.stepIdsToRedo === undefined ? {} : { stepIdsToRedo: input.stepIdsToRedo }),
+      }),
       input.context,
     );
   };
@@ -193,6 +221,7 @@ export function createOccurrenceCommands(deps: ApplicationDeps) {
     resumeTimer,
     submit,
     requestHelp,
+    respondToHelp,
     relaunch,
     approve,
     cancel,

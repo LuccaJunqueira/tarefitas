@@ -41,7 +41,12 @@ export type OccurrenceCommand =
   | { readonly type: 'ResumeTimer' }
   | { readonly type: 'SubmitOccurrence' }
   | { readonly type: 'RequestHelp' }
-  | { readonly type: 'Relaunch'; readonly feedback?: Feedback }
+  | { readonly type: 'RespondToHelp'; readonly feedback?: Feedback }
+  | {
+      readonly type: 'Relaunch';
+      readonly feedback?: Feedback;
+      readonly stepIdsToRedo?: readonly StepId[];
+    }
   | { readonly type: 'Approve' }
   | { readonly type: 'Cancel' }
   | { readonly type: 'RequestMoreTime' }
@@ -70,6 +75,7 @@ export const COMMAND_ROLES: Record<OccurrenceCommand['type'], readonly ActorRole
   ResumeTimer: ['child'],
   SubmitOccurrence: ['child'],
   RequestHelp: ['child'],
+  RespondToHelp: ['parent'],
   Relaunch: ['parent'],
   Approve: ['parent'],
   Cancel: ['parent'],
@@ -123,6 +129,58 @@ function actorError(occurrence: Occurrence, context: CommandContext): DomainErro
 
 function pauseIfRunning(occurrence: Occurrence, at: Instant) {
   return occurrence.timer?.state === 'running' ? pauseTimer(occurrence.timer, at) : occurrence.timer;
+}
+
+/**
+ * Etapas que o relancamento devolve para a crianca.
+ *
+ * Resposta incorreta refaz so o que ficou marcado como errado. Espera do
+ * responsavel refaz a unica etapa direto ou exige a escolha explicita quando ha
+ * mais de uma. Etapa nunca respondida nao entra sozinha.
+ */
+function selectStepsToRedo(
+  occurrence: Occurrence,
+  requested: readonly StepId[] | undefined,
+):
+  | { readonly ok: true; readonly stepIds: readonly StepId[] }
+  | { readonly ok: false; readonly error: DomainError } {
+  if (occurrence.waitReason === 'respostaIncorreta') {
+    return {
+      ok: true,
+      stepIds: occurrence.steps
+        .filter((step) => step.lastResult === 'wrong')
+        .map((step) => step.stepId),
+    };
+  }
+
+  const [onlyStep] = occurrence.steps;
+  if (occurrence.steps.length === 1 && onlyStep !== undefined) {
+    return { ok: true, stepIds: [onlyStep.stepId] };
+  }
+
+  if (requested === undefined || requested.length === 0) {
+    return {
+      ok: false,
+      error: new DomainError(
+        'INVALID_STEP_SELECTION',
+        'Escolha ao menos uma etapa para refazer.',
+      ),
+    };
+  }
+
+  const unique = new Set(requested);
+  const known = new Set(occurrence.steps.map((step) => step.stepId));
+  if (unique.size !== requested.length || !requested.every((stepId) => known.has(stepId))) {
+    return {
+      ok: false,
+      error: new DomainError(
+        'INVALID_STEP_SELECTION',
+        'A selecao contem etapa que nao pertence a ocorrencia.',
+      ),
+    };
+  }
+
+  return { ok: true, stepIds: requested };
 }
 
 function transitionUnsafe(
@@ -465,6 +523,38 @@ function transitionUnsafe(
       };
     }
 
+    case 'RespondToHelp': {
+      if (
+        occurrence.status !== 'aguardandoResponsavel' ||
+        occurrence.waitReason !== 'pedidoDeAjuda'
+      ) {
+        return fail('INVALID_TRANSITION', 'Nao ha pedido de ajuda aguardando resposta.');
+      }
+
+      let timer = occurrence.timer;
+      if (timer?.state === 'paused') {
+        timer = resumeTimer(timer, context.at);
+      } else if (timer?.state === 'notStarted') {
+        timer = startTimer(timer, context.at);
+      }
+
+      const next = changed(occurrence, context.at, {
+        status: 'emAndamento',
+        waitReason: undefined,
+        startedAt: occurrence.startedAt ?? context.at,
+        feedback: command.feedback?.message,
+        ...(timer === undefined ? {} : { timer }),
+      });
+
+      return {
+        ok: true,
+        value: {
+          occurrence: next,
+          events: [eventOf(next, context, 'HelpAnswered', { feedback: command.feedback })],
+        },
+      };
+    }
+
     case 'RequestMoreTime': {
       if (occurrence.status !== 'pendente' && occurrence.status !== 'emAndamento') {
         return fail('INVALID_TRANSITION', 'Pedido de tempo so antes de terminar.');
@@ -532,12 +622,7 @@ function transitionUnsafe(
     }
 
     case 'Relaunch': {
-      const allowed: readonly WaitReason[] = [
-        'exigida',
-        'dissertativa',
-        'respostaIncorreta',
-        'pedidoDeAjuda',
-      ];
+      const allowed: readonly WaitReason[] = ['exigida', 'dissertativa', 'respostaIncorreta'];
 
       if (
         occurrence.status !== 'aguardandoResponsavel' ||
@@ -547,13 +632,21 @@ function transitionUnsafe(
         return fail('INVALID_TRANSITION', 'Esta ocorrencia nao pode ser lancada novamente.');
       }
 
+      const selection = selectStepsToRedo(occurrence, command.stepIdsToRedo);
+      if (!selection.ok) {
+        return { ok: false, error: selection.error };
+      }
+
+      const redo = new Set(selection.stepIds);
       const steps = occurrence.steps.map((step) =>
-        Object.freeze({
-          ...step,
-          completed: false,
-          lastAnswer: undefined,
-          lastResult: undefined,
-        }),
+        redo.has(step.stepId)
+          ? Object.freeze({
+              ...step,
+              completed: false,
+              lastAnswer: undefined,
+              lastResult: undefined,
+            })
+          : step,
       );
 
       const timer =
@@ -566,7 +659,7 @@ function transitionUnsafe(
         waitReason: undefined,
         round: occurrence.round + 1,
         steps: Object.freeze(steps),
-        ...(command.feedback === undefined ? {} : { feedback: command.feedback.message }),
+        feedback: command.feedback?.message,
         ...(timer === undefined ? {} : { timer }),
       });
 
