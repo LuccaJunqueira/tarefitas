@@ -1,7 +1,7 @@
 import { durationMs } from './duration.js';
 import { DomainError, type DomainErrorCode } from './errors.js';
 import { id } from './ids.js';
-import type { Occurrence, OccurrenceStatus, WaitReason } from './occurrence.js';
+import { isUntouched, type Occurrence, type OccurrenceStatus, type WaitReason } from './occurrence.js';
 import { essayStep } from './steps.js';
 import { createTimer, pauseTimer, startTimer } from './timer.js';
 import { instantFromIso, localDate } from './time.js';
@@ -51,6 +51,36 @@ function waiting(waitReason: WaitReason, overrides: Partial<Occurrence> = {}): O
     timer: pauseTimer(startTimer(createTimer(durationMs(60_000)), AT), AT),
     ...overrides,
   });
+}
+
+function twoStepPending(): Occurrence {
+  return occurrence({
+    stepOrderMode: 'child',
+    steps: [
+      {
+        stepId: quizStepId,
+        kind: 'quiz',
+        autoCorrected: true,
+        attempts: 0,
+        shieldUsesRemaining: 1,
+        completed: false,
+      },
+      {
+        stepId: essayStepId,
+        kind: 'essay',
+        attempts: 0,
+        shieldUsesRemaining: 0,
+        completed: false,
+      },
+    ],
+    stepOrder: [quizStepId, essayStepId],
+  });
+}
+
+function commandForPending(type: OccurrenceCommand['type']): OccurrenceCommand {
+  return type === 'ReorderSteps'
+    ? { type, stepOrder: [essayStepId, quizStepId] }
+    : commandFor(type);
 }
 
 function commandFor(type: OccurrenceCommand['type']): OccurrenceCommand {
@@ -186,6 +216,28 @@ function contextFor(role: 'parent' | 'child', at = AT) {
     : { actor: { role, memberId: id<'MemberId'>('child-1'), familyId, childId: id<'ChildId'>('child-1') }, at };
 }
 
+describe('intocada', () => {
+  const commands = Object.keys(COMMAND_ROLES) as OccurrenceCommand['type'][];
+
+  it('todo comando aceito em pendente deixa a ocorrencia tocada', () => {
+    expect(isUntouched(twoStepPending())).toBe(true);
+
+    for (const type of commands) {
+      const result = transition(
+        twoStepPending(),
+        commandForPending(type),
+        contextFor(COMMAND_ROLES[type][0]!),
+      );
+
+      if (result.ok) {
+        expect(isUntouched(result.value.occurrence)).toBe(false);
+      } else {
+        expect(result.error).toBeInstanceOf(DomainError);
+      }
+    }
+  });
+});
+
 describe('familia e dono', () => {
   it('recusa ocorrencia de outra familia', () => {
     const result = transition(occurrence(), { type: 'Cancel' }, {
@@ -231,6 +283,20 @@ describe('inicio, resposta e escudo', () => {
     const next = expectOk(result);
     expect(next.steps[0]).toMatchObject({ completed: true, attempts: 1 });
     expect(result.ok && result.value.events.map((event) => event.type)).toContain('StepAnswered');
+  });
+
+  it('grava o resultado explicito por etapa, sem inferir de lastAnswer', () => {
+    const correct = expectOk(transition(running(), commandFor('AnswerStep'), contextFor('child')));
+    expect(correct.steps[0]?.lastResult).toBe('correct');
+
+    const wrong = expectOk(
+      transition(
+        running(),
+        { type: 'AnswerStep', stepId: quizStepId, answer: '5', isCorrect: false },
+        contextFor('child'),
+      ),
+    );
+    expect(wrong.steps[0]?.lastResult).toBe('wrong');
   });
 
   it('resposta errada com escudo consome o uso gratis e deixa tentar de novo', () => {
@@ -563,6 +629,7 @@ describe('envio, aprovacao, relancamento e cancelamento', () => {
     expect(next.status).toBe('emAndamento');
     expect(next.steps[0]?.completed).toBe(false);
     expect(next.steps[0]?.attempts).toBe(2);
+    expect(next.round).toBe(2);
     expect(next.feedback).toBe('Tente de novo com calma.');
   });
 

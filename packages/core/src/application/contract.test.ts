@@ -6,6 +6,7 @@ import { id } from '../domain/ids.js';
 import {
   applyChosenVersion,
   isLate,
+  isUntouched,
   occurrenceFromChoiceGroup,
   occurrenceFromTemplate,
   occurrenceStepOf,
@@ -97,6 +98,8 @@ type ContractCase = {
     readonly waitReason?: WaitReason;
     readonly stepCompleted?: boolean;
     readonly shieldRemaining?: number;
+    readonly lastResult?: 'correct' | 'wrong';
+    readonly round?: number;
     readonly timerState?: TimerState;
     readonly pointsGranted?: number;
     readonly versionNumber?: number;
@@ -109,8 +112,9 @@ type Rule = {
   readonly kind: string;
   readonly action?: ParentPointAction;
   readonly base?: number;
-  readonly expected?: number;
+  readonly expected?: number | boolean;
   readonly expectedRemainingMs?: number;
+  readonly fixture?: FixtureName;
   readonly recurrence?: Recurrence;
   readonly startsOn?: string;
   readonly from?: string;
@@ -337,6 +341,9 @@ function checkRule(rule: Rule): void {
         ),
       ).toBe(rule.expected);
       return;
+    case 'untouched':
+      expect(isUntouched(fixtureFor(rule.fixture ?? 'pending'))).toBe(rule.expected);
+      return;
     case 'timer': {
       const base = instantFromIso('2026-03-02T12:00:00.000Z');
       const timer = resumeTimer(
@@ -413,6 +420,12 @@ describe('contrato occurrence-transitions.v1.json', () => {
         expect(occurrence.steps[0]?.shieldUsesRemaining).toBe(
           contractCase.then.shieldRemaining,
         );
+      }
+      if (contractCase.then.lastResult !== undefined) {
+        expect(occurrence.steps[0]?.lastResult).toBe(contractCase.then.lastResult);
+      }
+      if (contractCase.then.round !== undefined) {
+        expect(occurrence.round).toBe(contractCase.then.round);
       }
       if (contractCase.then.timerState !== undefined) {
         expect(occurrence.timer?.state).toBe(contractCase.then.timerState);

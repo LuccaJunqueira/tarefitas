@@ -36,19 +36,19 @@
       "id": "transicao/responder/certa",
       "given": { "fixture": "running", "actor": "child" },
       "when": { "type": "AnswerStep", "answer": "4", "isCorrect": true },
-      "then": { "ok": true, "status": "emAndamento", "stepCompleted": true }
+      "then": { "ok": true, "status": "emAndamento", "stepCompleted": true, "lastResult": "correct" }
     },
     {
       "id": "transicao/responder/errada-com-escudo",
       "given": { "fixture": "running", "actor": "child" },
       "when": { "type": "AnswerStep", "answer": "5", "isCorrect": false },
-      "then": { "ok": true, "status": "emAndamento", "shieldRemaining": 0 }
+      "then": { "ok": true, "status": "emAndamento", "shieldRemaining": 0, "lastResult": "wrong" }
     },
     {
       "id": "transicao/responder/errada-sem-escudo",
       "given": { "fixture": "runningNoShield", "actor": "child" },
       "when": { "type": "AnswerStep", "answer": "5", "isCorrect": false },
-      "then": { "ok": true, "status": "aguardandoResponsavel", "waitReason": "respostaIncorreta" }
+      "then": { "ok": true, "status": "aguardandoResponsavel", "waitReason": "respostaIncorreta", "lastResult": "wrong" }
     },
     {
       "id": "transicao/responder/papel-pai-negado",
@@ -174,7 +174,7 @@
       "id": "transicao/relancar/resposta-incorreta",
       "given": { "fixture": "waitingWrong", "actor": "parent" },
       "when": { "type": "Relaunch", "feedback": "Tente de novo." },
-      "then": { "ok": true, "status": "emAndamento" }
+      "then": { "ok": true, "status": "emAndamento", "round": 2 }
     },
     {
       "id": "transicao/cancelar/pendente",
@@ -237,6 +237,30 @@
       "status": "aguardandoResponsavel",
       "date": "2026-03-01",
       "today": "2026-03-02",
+      "expected": false
+    },
+    {
+      "id": "intocada/pendente",
+      "kind": "untouched",
+      "fixture": "pending",
+      "expected": true
+    },
+    {
+      "id": "intocada/iniciada",
+      "kind": "untouched",
+      "fixture": "running",
+      "expected": false
+    },
+    {
+      "id": "intocada/grupo-sem-escolha",
+      "kind": "untouched",
+      "fixture": "group",
+      "expected": true
+    },
+    {
+      "id": "intocada/grupo-escolhido",
+      "kind": "untouched",
+      "fixture": "groupChosen",
       "expected": false
     },
     {

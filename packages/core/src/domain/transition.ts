@@ -210,6 +210,7 @@ function transitionUnsafe(
           attempts: step.attempts + 1,
           completed: true,
           lastAnswer: command.answer,
+          lastResult: 'correct' as const,
         });
         events.push(eventOf(occurrence, context, 'StepAnswered', { stepId: step.stepId, detail: 'correct' }));
       } else if (step.shieldUsesRemaining > 0) {
@@ -218,6 +219,7 @@ function transitionUnsafe(
           attempts: step.attempts + 1,
           shieldUsesRemaining: step.shieldUsesRemaining - 1,
           lastAnswer: command.answer,
+          lastResult: 'wrong' as const,
         });
         events.push(eventOf(occurrence, context, 'StepAnswered', { stepId: step.stepId, detail: 'wrong' }));
         events.push(eventOf(occurrence, context, 'ShieldUsed', { stepId: step.stepId, detail: 'step' }));
@@ -226,6 +228,7 @@ function transitionUnsafe(
           ...step,
           attempts: step.attempts + 1,
           lastAnswer: command.answer,
+          lastResult: 'wrong' as const,
         });
         status = 'aguardandoResponsavel';
         waitReason = 'respostaIncorreta';
@@ -549,6 +552,7 @@ function transitionUnsafe(
           ...step,
           completed: false,
           lastAnswer: undefined,
+          lastResult: undefined,
         }),
       );
 
@@ -560,6 +564,7 @@ function transitionUnsafe(
       const next = changed(occurrence, context.at, {
         status: 'emAndamento',
         waitReason: undefined,
+        round: occurrence.round + 1,
         steps: Object.freeze(steps),
         ...(command.feedback === undefined ? {} : { feedback: command.feedback.message }),
         ...(timer === undefined ? {} : { timer }),

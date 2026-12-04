@@ -3,6 +3,7 @@ import { id } from './ids.js';
 import {
   applyChosenVersion,
   isLate,
+  isUntouched,
   occurrenceFromChoiceGroup,
   occurrenceFromTemplate,
   occurrenceKey,
@@ -141,6 +142,39 @@ describe('chave de idempotencia', () => {
     expect(occurrenceKey({ type: 'template', templateId: template().id }, group().childId, date('2026-03-02'))).toBe(
       'template:tpl-1:child-1:2026-03-02',
     );
+  });
+});
+
+describe('isUntouched', () => {
+  it('reconhece pendente sem escolha e com a ordem original', () => {
+    expect(isUntouched(occurrence())).toBe(true);
+    expect(isUntouched(groupOccurrence())).toBe(true);
+  });
+
+  it('marca como tocada depois de escolher, iniciar ou reordenar', () => {
+    expect(isUntouched(applyChosenVersion(groupOccurrence(), version()))).toBe(false);
+    expect(isUntouched(occurrence({ status: 'emAndamento' }))).toBe(false);
+
+    const reordered = occurrence({
+      stepOrder: [id<'StepId'>('step-2'), quizStepId],
+      steps: [
+        { stepId: quizStepId, kind: 'quiz', attempts: 0, shieldUsesRemaining: 0, completed: false },
+        {
+          stepId: id<'StepId'>('step-2'),
+          kind: 'essay',
+          attempts: 0,
+          shieldUsesRemaining: 0,
+          completed: false,
+        },
+      ],
+    });
+    expect(isUntouched(reordered)).toBe(false);
+  });
+
+  it('marca como tocada qualquer espera ou estado final', () => {
+    for (const status of ['aguardandoResponsavel', 'aprovada', 'cancelada'] as const) {
+      expect(isUntouched(occurrence({ status }))).toBe(false);
+    }
   });
 });
 

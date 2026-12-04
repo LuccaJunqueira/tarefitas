@@ -29,6 +29,9 @@ export type OccurrenceSource =
   | { readonly type: 'template'; readonly templateId: TemplateId }
   | { readonly type: 'choiceGroup'; readonly choiceGroupId: ChoiceGroup['id'] };
 
+/** Resultado explicito da ultima resposta corrigida automaticamente. */
+export type StepResult = 'correct' | 'wrong';
+
 export type OccurrenceStep = {
   readonly stepId: StepId;
   readonly kind: StepKind;
@@ -38,6 +41,8 @@ export type OccurrenceStep = {
   readonly shieldUsesRemaining: number;
   readonly completed: boolean;
   readonly lastAnswer?: string;
+  /** Fica vazio em etapas sem correcao automatica; nunca e inferido de `lastAnswer`. */
+  readonly lastResult?: StepResult;
 };
 
 export type Occurrence = {
@@ -52,6 +57,8 @@ export type Occurrence = {
   readonly pointsGranted: number;
   readonly status: OccurrenceStatus;
   readonly waitReason?: WaitReason;
+  /** Rodada da ocorrencia. Comeca em 1 e so cresce a cada `Relaunch`. */
+  readonly round: number;
   readonly stepOrderMode: StepOrderMode;
   readonly stepOrder: readonly StepId[];
   readonly steps: readonly OccurrenceStep[];
@@ -116,6 +123,7 @@ export function occurrenceFromTemplate(input: {
     pointsBase: input.version.pointsBase,
     pointsGranted: 0,
     status: 'pendente' as const,
+    round: 1,
     stepOrderMode: input.version.stepOrderMode,
     stepOrder: Object.freeze(versionStepOrder(input.version)),
     steps: stepsOf(input.version),
@@ -145,6 +153,7 @@ export function occurrenceFromChoiceGroup(input: {
     pointsBase: 0,
     pointsGranted: 0,
     status: 'pendente' as const,
+    round: 1,
     stepOrderMode: 'fixed' as const,
     stepOrder: Object.freeze([]),
     steps: Object.freeze([]),
@@ -204,6 +213,27 @@ export function occurrenceKey(
 ): string {
   const sourceId = source.type === 'template' ? source.templateId : source.choiceGroupId;
   return `${source.type}:${sourceId}:${childId}:${localDate}`;
+}
+
+/**
+ * "Intocada" e a ocorrencia pendente em que a crianca ainda nao escolheu a
+ * opcao de um grupo nem mudou a ordem original das etapas. No banco, a mesma
+ * regra tambem exige ausencia de eventos.
+ */
+export function isUntouched(occurrence: Occurrence): boolean {
+  if (occurrence.status !== 'pendente') {
+    return false;
+  }
+
+  if (occurrence.source.type === 'choiceGroup' && occurrence.templateId !== undefined) {
+    return false;
+  }
+
+  const originalOrder = occurrence.steps.map((step) => step.stepId);
+  return (
+    originalOrder.length === occurrence.stepOrder.length &&
+    originalOrder.every((stepId, index) => occurrence.stepOrder[index] === stepId)
+  );
 }
 
 /**
