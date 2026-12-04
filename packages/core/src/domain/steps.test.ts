@@ -10,7 +10,7 @@ import {
   toChildVisibleStep,
   type QuizStep,
 } from './steps.js';
-import { createTaskVersion, nextTaskVersion, rescheduledTaskVersion } from './task.js';
+import { createTaskVersion, nextTaskVersion } from './task.js';
 import {
   childId,
   date,
@@ -151,14 +151,17 @@ describe('TaskVersion', () => {
     expect(next.title).toBe('Novo titulo');
   });
 
-  it('reschedule muda a ancora e cria nova versao', () => {
+  it('editar a ancora cria nova versao', () => {
     const previous = version();
-    const next = rescheduledTaskVersion(previous, {
-      id: id<'TaskVersionId'>('ver-2'),
-      modifiedBy: parentId,
-      at: previous.createdAt,
-      startsOn: date('2026-04-01'),
-    });
+    const next = nextTaskVersion(
+      previous,
+      { startsOn: date('2026-04-01') },
+      {
+        id: id<'TaskVersionId'>('ver-2'),
+        modifiedBy: parentId,
+        at: previous.createdAt,
+      },
+    );
 
     expect(next.versionNumber).toBe(2);
     expect(next.startsOn).toBe('2026-04-01');

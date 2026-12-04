@@ -15,7 +15,7 @@ import {
   parentId,
   quizStepId,
 } from '../domain/__fixtures__.js';
-import type { Occurrence } from '../domain/occurrence.js';
+import { occurrenceFromTemplate, type Occurrence } from '../domain/occurrence.js';
 import {
   childContext,
   createBasicTask,
@@ -100,7 +100,7 @@ describe('CreateTask', () => {
   });
 });
 
-describe('EditTask e RescheduleTask', () => {
+describe('EditTask e conciliacao', () => {
   it('editar cria a proxima versao e preserva a ancora', async () => {
     const { app } = setup();
     const { templateId } = await createBasicTask(app);
@@ -114,13 +114,13 @@ describe('EditTask e RescheduleTask', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.versionNumber).toBe(2);
-      expect(result.value.startsOn).toBe(TODAY);
-      expect(result.value.title).toBe('Novo titulo');
+      expect(result.value.version.versionNumber).toBe(2);
+      expect(result.value.version.startsOn).toBe(TODAY);
+      expect(result.value.version.title).toBe('Novo titulo');
     }
   });
 
-  it('editar atualiza ocorrencias futuras pendentes e preserva iniciada', async () => {
+  it('editar atualiza ocorrencias futuras intocadas e preserva iniciada', async () => {
     const { app, deps } = setup();
     const { templateId } = await createBasicTask(app);
     const generated = await generate(app);
@@ -132,12 +132,13 @@ describe('EditTask e RescheduleTask', () => {
     });
     expect(started.ok).toBe(true);
 
-    await app.EditTask({
+    const edited = await app.EditTask({
       context: parentContext,
       templateId,
       edits: { title: 'Atualizada', pointsBase: 20 },
       timeZone: 'UTC',
     });
+    expect(edited.ok).toBe(true);
 
     const stored = await deps.occurrences.listByChild(childId);
     const startedStored = stored.find((occurrence) => occurrence.id === first.id);
@@ -174,35 +175,148 @@ describe('EditTask e RescheduleTask', () => {
     );
   });
 
-  it('reagendar muda a ancora e cria nova versao', async () => {
-    const { app } = setup();
-    const { templateId } = await createBasicTask(app);
+  it('mudar ancora e recorrencia apaga intocadas que sairam e cria as novas datas', async () => {
+    const { app, deps } = setup();
+    const { templateId } = await createBasicTask(app, {
+      recurrence: singleRecurrence(TODAY),
+    });
+    const generated = await generate(app);
+    const original = generated.created[0]!;
 
-    const result = await app.RescheduleTask({
+    const result = await app.EditTask({
       context: parentContext,
       templateId,
-      startsOn: localDate('2026-04-01'),
+      edits: {
+        startsOn: localDate('2026-03-09'),
+        recurrence: singleRecurrence(localDate('2026-03-09')),
+      },
       timeZone: 'UTC',
     });
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.versionNumber).toBe(2);
-      expect(result.value.startsOn).toBe('2026-04-01');
+      expect(result.value.reconciliation.removed).toEqual([original.id]);
+      expect(result.value.reconciliation.created).toHaveLength(1);
+      expect(result.value.reconciliation.created[0]?.localDate).toBe('2026-03-09');
+    }
+
+    expect(await deps.occurrences.get(original.id)).toBeUndefined();
+  });
+
+  it('mantem a ocorrencia tocada que deixou de ser desejada', async () => {
+    const { app } = setup();
+    const { templateId } = await createBasicTask(app, {
+      recurrence: singleRecurrence(TODAY),
+    });
+    const generated = await generate(app);
+    const touched = generated.created[0]!;
+    await app.StartOccurrence({ context: childContext, occurrenceId: touched.id });
+
+    const result = await app.EditTask({
+      context: parentContext,
+      templateId,
+      edits: {
+        startsOn: localDate('2026-03-09'),
+        recurrence: singleRecurrence(localDate('2026-03-09')),
+      },
+      timeZone: 'UTC',
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.reconciliation.removed).toEqual([]);
+      expect(result.value.reconciliation.keptTouched.map((item) => item.id)).toEqual([
+        touched.id,
+      ]);
+      expect(result.value.reconciliation.created[0]?.localDate).toBe('2026-03-09');
     }
   });
 
-  it('reagendar tarefa inexistente devolve TASK_NOT_FOUND', async () => {
-    const { app } = setup();
-    expectCode(
-      await app.RescheduleTask({
-        context: parentContext,
-        templateId: id<'TemplateId'>('nao-existe'),
-        startsOn: TODAY,
-        timeZone: 'UTC',
-      }),
-      'TASK_NOT_FOUND',
-    );
+  it('remove intocada que saiu da recorrencia e atualiza a que ficou', async () => {
+    const { app, deps } = setup();
+    const { templateId } = await createBasicTask(app, {
+      recurrence: weeklyRecurrence(['mon', 'wed']),
+    });
+    const generated = await generate(app);
+    const monday = generated.created.find((item) => item.localDate === '2026-03-02')!;
+    const wednesday = generated.created.find((item) => item.localDate === '2026-03-04')!;
+    const nextMonday = generated.created.find((item) => item.localDate === '2026-03-09')!;
+    const nextWednesday = generated.created.find((item) => item.localDate === '2026-03-11')!;
+
+    const result = await app.EditTask({
+      context: parentContext,
+      templateId,
+      edits: { recurrence: weeklyRecurrence(['mon']), pointsBase: 30 },
+      timeZone: 'UTC',
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.reconciliation.removed).toEqual([wednesday.id, nextWednesday.id]);
+      expect(result.value.reconciliation.updated.map((item) => item.id)).toEqual([
+        monday.id,
+        nextMonday.id,
+      ]);
+      expect(result.value.reconciliation.updated[0]?.versionNumber).toBe(2);
+      expect(result.value.reconciliation.updated[0]?.pointsBase).toBe(30);
+    }
+
+    expect(await deps.occurrences.get(wednesday.id)).toBeUndefined();
+    expect((await deps.occurrences.get(monday.id))?.versionNumber).toBe(2);
+  });
+
+  it('nunca alcanca datas passadas', async () => {
+    const { app, deps } = setup();
+    const { templateId, version } = await createBasicTask(app, {
+      recurrence: singleRecurrence(localDate('2026-03-01')),
+    });
+    const past = occurrenceFromTemplate({
+      id: id<'OccurrenceId'>('occ-past'),
+      template: (await deps.tasks.getTemplate(templateId))!,
+      version,
+      localDate: localDate('2026-03-01'),
+      createdAt: AT,
+    });
+    await deps.occurrences.save(past);
+
+    const result = await app.EditTask({
+      context: parentContext,
+      templateId,
+      edits: { recurrence: singleRecurrence(localDate('2026-03-09')) },
+      timeZone: 'UTC',
+    });
+
+    expect(result.ok).toBe(true);
+    expect(await deps.occurrences.get(past.id)).toBe(past);
+  });
+
+  it('previa calcula o plano sem gravar versao nem ocorrencias', async () => {
+    const { app, deps } = setup();
+    const { templateId } = await createBasicTask(app, {
+      recurrence: singleRecurrence(TODAY),
+    });
+    const generated = await generate(app);
+    const original = generated.created[0]!;
+
+    const preview = await app.PreviewTaskEdit({
+      context: parentContext,
+      templateId,
+      edits: {
+        startsOn: localDate('2026-03-09'),
+        recurrence: singleRecurrence(localDate('2026-03-09')),
+      },
+      timeZone: 'UTC',
+    });
+
+    expect(preview.ok).toBe(true);
+    if (preview.ok) {
+      expect(preview.value.version.versionNumber).toBe(2);
+      expect(preview.value.reconciliation.remove).toEqual([original.id]);
+      expect(preview.value.reconciliation.create).toEqual([localDate('2026-03-09')]);
+    }
+
+    expect(await deps.tasks.listVersions(templateId)).toHaveLength(1);
+    expect(await deps.occurrences.get(original.id)).toBe(original);
   });
 });
 

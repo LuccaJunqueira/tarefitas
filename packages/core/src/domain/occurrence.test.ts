@@ -216,6 +216,23 @@ describe('reversao de versao em ocorrencias futuras', () => {
     expect(reversionPendingOccurrence(other, newer)).toBe(other);
   });
 
+  it('nao atualiza pendente que ja foi tocada pela crianca', () => {
+    const reordered = occurrence({
+      stepOrder: [id<'StepId'>('step-2'), quizStepId],
+      steps: [
+        { stepId: quizStepId, kind: 'quiz', attempts: 0, shieldUsesRemaining: 0, completed: false },
+        {
+          stepId: id<'StepId'>('step-2'),
+          kind: 'essay',
+          attempts: 0,
+          shieldUsesRemaining: 0,
+          completed: false,
+        },
+      ],
+    });
+    expect(reversionPendingOccurrence(reordered, newer)).toBe(reordered);
+  });
+
   it('preserva o passado e atualiza hoje e o futuro', () => {
     const today = localDate('2026-03-02');
     const past = occurrence({ id: occurrenceId, localDate: date('2026-03-01') });

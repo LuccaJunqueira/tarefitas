@@ -51,7 +51,7 @@ describe('CreateTask opcionais', () => {
   });
 });
 
-describe('EditTask e RescheduleTask em casos de borda', () => {
+describe('EditTask em casos de borda', () => {
   it('editar com texto vazio devolve o erro do dominio', async () => {
     const { app } = setup();
     const { templateId } = await createBasicTask(app);
@@ -67,7 +67,7 @@ describe('EditTask e RescheduleTask em casos de borda', () => {
     );
   });
 
-  it('editar e reagendar tarefa sem versao devolvem VERSION_NOT_FOUND', async () => {
+  it('editar tarefa sem versao devolve VERSION_NOT_FOUND', async () => {
     const { app, deps } = setup();
     const semVersao = id<'TemplateId'>('tpl-sem-versao');
     await deps.tasks.saveTemplate(
@@ -89,35 +89,63 @@ describe('EditTask e RescheduleTask em casos de borda', () => {
       }),
       'VERSION_NOT_FOUND',
     );
-
-    expectCode(
-      await app.RescheduleTask({
-        context: parentContext,
-        templateId: semVersao,
-        startsOn: TODAY,
-        timeZone: 'UTC',
-      }),
-      'VERSION_NOT_FOUND',
-    );
   });
 
-  it('reagendar aceita nova recorrencia', async () => {
+  it('editar aceita nova ancora e recorrencia', async () => {
     const { app } = setup();
     const { templateId } = await createBasicTask(app);
 
-    const result = await app.RescheduleTask({
+    const result = await app.EditTask({
       context: parentContext,
       templateId,
-      startsOn: localDate('2026-04-01'),
-      recurrence: everyNDaysRecurrence(15),
+      edits: {
+        startsOn: localDate('2026-04-01'),
+        recurrence: everyNDaysRecurrence(15),
+      },
       timeZone: 'UTC',
     });
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.recurrence).toEqual(everyNDaysRecurrence(15));
-      expect(result.value.startsOn).toBe('2026-04-01');
+      expect(result.value.version.recurrence).toEqual(everyNDaysRecurrence(15));
+      expect(result.value.version.startsOn).toBe('2026-04-01');
     }
+  });
+
+  it('reencontra a ocorrencia tocada na hora de apagar e a preserva', async () => {
+    const { app, deps } = setup();
+    const { templateId } = await createBasicTask(app, {
+      recurrence: singleRecurrence(TODAY),
+    });
+    const generated = await generate(app);
+    const original = generated.created[0]!;
+
+    const occurrences = deps.occurrences;
+    const deleteUntouched = occurrences.deleteUntouched.bind(occurrences);
+    occurrences.deleteUntouched = async (ids) => {
+      const stored = await occurrences.get(original.id);
+      if (stored !== undefined) {
+        await occurrences.save({ ...stored, status: 'emAndamento' });
+      }
+      return deleteUntouched(ids);
+    };
+
+    const result = await app.EditTask({
+      context: parentContext,
+      templateId,
+      edits: {
+        startsOn: localDate('2026-03-09'),
+        recurrence: singleRecurrence(localDate('2026-03-09')),
+      },
+      timeZone: 'UTC',
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.reconciliation.removed).toEqual([]);
+    }
+
+    expect(await occurrences.get(original.id)).toBeDefined();
   });
 });
 

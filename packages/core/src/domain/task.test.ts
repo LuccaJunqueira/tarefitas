@@ -7,7 +7,6 @@ import {
   createTaskTemplate,
   createTaskVersion,
   nextTaskVersion,
-  rescheduledTaskVersion,
   versionStepOrder,
   type TaskVersionInput,
 } from './task.js';
@@ -147,28 +146,28 @@ describe('TaskVersion', () => {
     expect(next.templateId).toBe(previous.templateId);
   });
 
-  it('reagendar muda a ancora e aceita nova recorrencia', () => {
+  it('editar pode mudar a ancora e a recorrencia na proxima versao', () => {
     const previous = version();
-    const rescheduled = rescheduledTaskVersion(previous, {
-      id: id<'TaskVersionId'>('ver-2'),
-      modifiedBy: parentId,
-      at: AT,
-      startsOn: localDate('2026-04-01'),
-      recurrence: everyNDaysRecurrence(15),
-    });
+    const rescheduled = nextTaskVersion(
+      previous,
+      {
+        startsOn: localDate('2026-04-01'),
+        recurrence: everyNDaysRecurrence(15),
+      },
+      { id: id<'TaskVersionId'>('ver-2'), modifiedBy: parentId, at: AT },
+    );
 
     expect(rescheduled.startsOn).toBe('2026-04-01');
     expect(rescheduled.recurrence).toEqual(everyNDaysRecurrence(15));
     expect(rescheduled.versionNumber).toBe(2);
 
-    const withoutRecurrence = rescheduledTaskVersion(previous, {
-      id: id<'TaskVersionId'>('ver-3'),
-      modifiedBy: parentId,
-      at: AT,
-      startsOn: localDate('2026-04-02'),
-    });
-    expect(withoutRecurrence.recurrence).toEqual(previous.recurrence);
-    expect(withoutRecurrence.startsOn).toBe('2026-04-02');
+    const onlyAnchor = nextTaskVersion(
+      previous,
+      { startsOn: localDate('2026-04-02') },
+      { id: id<'TaskVersionId'>('ver-3'), modifiedBy: parentId, at: AT },
+    );
+    expect(onlyAnchor.recurrence).toEqual(previous.recurrence);
+    expect(onlyAnchor.startsOn).toBe('2026-04-02');
   });
 
   it('propaga erro de data de inicio invalida', () => {

@@ -249,14 +249,14 @@ export function isLate(occurrence: Occurrence, todayLocalDate: LocalDate): boole
 }
 
 /**
- * Atualiza uma ocorrencia futura ainda nao iniciada para a versao nova.
- * Iniciada, enviada ou terminal nunca muda de versao.
+ * Atualiza uma ocorrencia futura ainda intocada para a versao nova.
+ * Iniciada, reordenada, escolhida, enviada ou terminal nunca muda de versao.
  */
 export function reversionPendingOccurrence(
   occurrence: Occurrence,
   version: TaskVersion,
 ): Occurrence {
-  if (occurrence.status !== 'pendente') {
+  if (!isUntouched(occurrence)) {
     return occurrence;
   }
 

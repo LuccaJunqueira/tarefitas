@@ -1,7 +1,7 @@
 import type { ChoiceGroup } from '../domain/choice-group.js';
 import { id, type ChildId, type ChoiceGroupId, type Id, type TemplateId } from '../domain/ids.js';
 import type { Occurrence } from '../domain/occurrence.js';
-import { occurrenceKey } from '../domain/occurrence.js';
+import { isUntouched, occurrenceKey } from '../domain/occurrence.js';
 import type { OccurrenceEvent } from '../domain/events.js';
 import { daysBetween, type Instant, type LocalDate } from '../domain/time.js';
 import type { TaskStep } from '../domain/steps.js';
@@ -126,6 +126,27 @@ export class InMemoryOccurrenceRepository implements OccurrenceRepository {
   async findByKey(key: string): Promise<Occurrence | undefined> {
     const occurrenceId = this.keys.get(key);
     return occurrenceId === undefined ? undefined : this.items.get(occurrenceId);
+  }
+
+  async deleteUntouched(
+    occurrenceIds: readonly Occurrence['id'][],
+  ): Promise<readonly Occurrence['id'][]> {
+    const removed: Occurrence['id'][] = [];
+
+    for (const occurrenceId of occurrenceIds) {
+      const occurrence = this.items.get(occurrenceId);
+      if (occurrence === undefined || !isUntouched(occurrence)) {
+        continue;
+      }
+
+      this.items.delete(occurrenceId);
+      this.keys.delete(
+        occurrenceKey(occurrence.source, occurrence.childId, occurrence.localDate),
+      );
+      removed.push(occurrenceId);
+    }
+
+    return Object.freeze(removed);
   }
 
   async listByChildBetween(

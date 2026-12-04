@@ -146,6 +146,7 @@ export type TaskVersionEdits = Partial<
     | 'steps'
     | 'stepOrderMode'
     | 'recurrence'
+    | 'startsOn'
     | 'scheduledTime'
     | 'requiresConfirmation'
     | 'pointsBase'
@@ -154,8 +155,8 @@ export type TaskVersionEdits = Partial<
 >;
 
 /**
- * Edicao cria a proxima versao e preserva a ancora `startsOn`.
- * Mudar a ancora exige `rescheduledTaskVersion`.
+ * Edicao cria a proxima versao; a ancora so muda quando vem em `edits`.
+ * Quem edita reconcilia as ocorrencias futuras com a recorrencia e a ancora novas.
  */
 export function nextTaskVersion(
   previous: TaskVersion,
@@ -168,29 +169,7 @@ export function nextTaskVersion(
     id: options.id,
     versionNumber: previous.versionNumber + 1,
     templateId: previous.templateId,
-    startsOn: previous.startsOn,
-    modifiedBy: options.modifiedBy,
-    createdAt: options.at,
-  });
-}
-
-export function rescheduledTaskVersion(
-  previous: TaskVersion,
-  options: {
-    readonly id: TaskVersionId;
-    readonly modifiedBy: MemberId;
-    readonly at: Instant;
-    readonly startsOn: LocalDate;
-    readonly recurrence?: Recurrence;
-  },
-): TaskVersion {
-  return createTaskVersion({
-    ...previous,
-    ...(options.recurrence === undefined ? {} : { recurrence: options.recurrence }),
-    id: options.id,
-    versionNumber: previous.versionNumber + 1,
-    templateId: previous.templateId,
-    startsOn: options.startsOn,
+    startsOn: edits.startsOn ?? previous.startsOn,
     modifiedBy: options.modifiedBy,
     createdAt: options.at,
   });

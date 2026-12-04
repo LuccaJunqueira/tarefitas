@@ -26,7 +26,7 @@ export function createApplication(deps: ApplicationDeps) {
   return {
     CreateTask: tasks.createTask,
     EditTask: tasks.editTask,
-    RescheduleTask: tasks.rescheduleTask,
+    PreviewTaskEdit: tasks.previewTaskEdit,
     CreateChoiceGroup: tasks.createChoiceGroup,
     GenerateOccurrences: generation.generateOccurrences,
     StartOccurrence: occurrence.start,

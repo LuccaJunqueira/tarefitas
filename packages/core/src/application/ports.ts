@@ -47,6 +47,12 @@ export interface OccurrenceRepository {
   save(occurrence: Occurrence): Promise<void>;
   get(id: Occurrence['id']): Promise<Occurrence | undefined>;
   findByKey(key: string): Promise<Occurrence | undefined>;
+  /**
+   * Remove apenas as ocorrencias que continuam intocadas no momento da
+   * operacao e devolve os ids realmente removidos. A implementacao reaplica a
+   * regra; nao confie no predicado de quem chamou.
+   */
+  deleteUntouched(ids: readonly Occurrence['id'][]): Promise<readonly Occurrence['id'][]>;
   listByChildBetween(
     childId: ChildId,
     from: LocalDate,

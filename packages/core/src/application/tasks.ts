@@ -5,15 +5,21 @@ import type {
   FamilyId,
   TemplateId,
 } from '../domain/ids.js';
-import { reversionPendingOccurrences } from '../domain/occurrence.js';
-import type { Recurrence } from '../domain/recurrence.js';
+import {
+  occurrenceFromTemplate,
+  type Occurrence,
+} from '../domain/occurrence.js';
+import {
+  planReconciliation,
+  type ReconciliationPlan,
+} from '../domain/reconciliation.js';
+import { occurrenceDates, type Recurrence } from '../domain/recurrence.js';
 import { err, ok, type Result } from '../domain/result.js';
 import type { TaskStep } from '../domain/steps.js';
 import {
   createTaskTemplate,
   createTaskVersion,
   nextTaskVersion,
-  rescheduledTaskVersion,
   type StepOrderMode,
   type TaskTemplate,
   type TaskVersion,
@@ -23,7 +29,12 @@ import type { CommandContext } from '../domain/transition.js';
 import type { LocalDate, LocalTime } from '../domain/time.js';
 import type { TaskDuration } from '../domain/duration.js';
 import type { ApplicationDeps } from './ports.js';
-import { requireParentInFamily, todayIn } from './util.js';
+import {
+  OCCURRENCE_WINDOW_DAYS,
+  requireParentInFamily,
+  todayIn,
+  windowEnd,
+} from './util.js';
 
 function asResult<T>(operation: () => T): Result<T> {
   try {
@@ -51,6 +62,30 @@ export type CreateTaskInput = {
   readonly requiresConfirmation: boolean;
   readonly pointsBase: number;
   readonly timerLimitMs?: TaskDuration;
+};
+
+export type EditTaskInput = {
+  readonly context: CommandContext;
+  readonly templateId: TemplateId;
+  readonly edits: TaskVersionEdits;
+  readonly timeZone: string;
+};
+
+export type ReconciliationResult = {
+  readonly created: readonly Occurrence[];
+  readonly updated: readonly Occurrence[];
+  readonly removed: readonly Occurrence['id'][];
+  readonly keptTouched: readonly Occurrence[];
+};
+
+export type EditTaskResult = {
+  readonly version: TaskVersion;
+  readonly reconciliation: ReconciliationResult;
+};
+
+export type PreviewTaskEditResult = {
+  readonly version: TaskVersion;
+  readonly reconciliation: ReconciliationPlan;
 };
 
 export type TaskUseCases = ReturnType<typeof createTaskUseCases>;
@@ -105,12 +140,15 @@ export function createTaskUseCases(deps: ApplicationDeps) {
     return built;
   };
 
-  const editTask = async (input: {
-    readonly context: CommandContext;
-    readonly templateId: TemplateId;
-    readonly edits: TaskVersionEdits;
-    readonly timeZone: string;
-  }): Promise<Result<TaskVersion>> => {
+  const prepareEdit = async (
+    input: EditTaskInput,
+  ): Promise<
+    Result<{
+      readonly template: TaskTemplate;
+      readonly version: TaskVersion;
+      readonly plan: ReconciliationPlan;
+    }>
+  > => {
     const template = await deps.tasks.getTemplate(input.templateId);
     if (template === undefined) {
       return err(new DomainError('TASK_NOT_FOUND', 'Tarefa nao encontrada.'));
@@ -137,49 +175,72 @@ export function createTaskUseCases(deps: ApplicationDeps) {
       return created;
     }
 
-    await deps.tasks.saveVersion(created.value);
-    await reversionFuture(deps, template, created.value, input.timeZone);
-    return created;
+    const today = todayIn(deps, input.timeZone);
+    const to = windowEnd(today, OCCURRENCE_WINDOW_DAYS);
+    const existing = await deps.occurrences.listByChildBetween(template.childId, today, to);
+    const plan = planReconciliation({
+      source: { type: 'template', templateId: template.id },
+      childId: template.childId,
+      desiredDates: occurrenceDates(created.value.recurrence, created.value.startsOn, today, to),
+      existing,
+      window: { from: today, to },
+      version: created.value,
+    });
+
+    return ok({ template, version: created.value, plan });
   };
 
-  const rescheduleTask = async (input: {
-    readonly context: CommandContext;
-    readonly templateId: TemplateId;
-    readonly startsOn: LocalDate;
-    readonly recurrence?: Recurrence;
-    readonly timeZone: string;
-  }): Promise<Result<TaskVersion>> => {
-    const template = await deps.tasks.getTemplate(input.templateId);
-    if (template === undefined) {
-      return err(new DomainError('TASK_NOT_FOUND', 'Tarefa nao encontrada.'));
+  const editTask = async (input: EditTaskInput): Promise<Result<EditTaskResult>> => {
+    const prepared = await prepareEdit(input);
+    if (!prepared.ok) {
+      return prepared;
     }
 
-    const guard = requireParentInFamily(input.context, template.familyId);
-    if (guard !== undefined) {
-      return err(guard);
+    const { template, version, plan } = prepared.value;
+    await deps.tasks.saveVersion(version);
+
+    const created: Occurrence[] = [];
+    for (const date of plan.create) {
+      const occurrence = occurrenceFromTemplate({
+        id: deps.ids.nextId<'OccurrenceId'>(),
+        template,
+        version,
+        localDate: date,
+        createdAt: input.context.at,
+      });
+      await deps.occurrences.save(occurrence);
+      created.push(occurrence);
     }
 
-    const previous = await deps.tasks.getLatestVersion(input.templateId);
-    if (previous === undefined) {
-      return err(new DomainError('VERSION_NOT_FOUND', 'Tarefa sem versao.'));
+    for (const occurrence of plan.update) {
+      await deps.occurrences.save(occurrence);
     }
 
-    const created = asResult(() =>
-      rescheduledTaskVersion(previous, {
-        id: deps.ids.nextId<'TaskVersionId'>(),
-        modifiedBy: input.context.actor.memberId,
-        at: input.context.at,
-        startsOn: input.startsOn,
-        ...(input.recurrence === undefined ? {} : { recurrence: input.recurrence }),
-      }),
-    );
-    if (!created.ok) {
-      return created;
+    const removed = await deps.occurrences.deleteUntouched(plan.remove);
+
+    return ok({
+      version,
+      reconciliation: {
+        created: Object.freeze(created),
+        updated: plan.update,
+        removed,
+        keptTouched: plan.keptTouched,
+      },
+    });
+  };
+
+  const previewTaskEdit = async (
+    input: EditTaskInput,
+  ): Promise<Result<PreviewTaskEditResult>> => {
+    const prepared = await prepareEdit(input);
+    if (!prepared.ok) {
+      return prepared;
     }
 
-    await deps.tasks.saveVersion(created.value);
-    await reversionFuture(deps, template, created.value, input.timeZone);
-    return created;
+    return ok({
+      version: prepared.value.version,
+      reconciliation: prepared.value.plan,
+    });
   };
 
   const createGroup = async (input: {
@@ -229,22 +290,7 @@ export function createTaskUseCases(deps: ApplicationDeps) {
   return {
     createTask,
     editTask,
-    rescheduleTask,
+    previewTaskEdit,
     createChoiceGroup: createGroup,
   };
-}
-
-async function reversionFuture(
-  deps: ApplicationDeps,
-  template: TaskTemplate,
-  version: TaskVersion,
-  timeZone: string,
-): Promise<void> {
-  const today = todayIn(deps, timeZone);
-  const occurrences = await deps.occurrences.listByChild(template.childId);
-  const updated = reversionPendingOccurrences(occurrences, version, today);
-
-  for (const occurrence of updated) {
-    await deps.occurrences.save(occurrence);
-  }
 }

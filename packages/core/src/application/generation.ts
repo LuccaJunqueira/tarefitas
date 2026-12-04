@@ -9,7 +9,7 @@ import { occurrenceDates } from '../domain/recurrence.js';
 import { ok } from '../domain/result.js';
 import type { CommandContext } from '../domain/transition.js';
 import type { ApplicationDeps } from './ports.js';
-import { todayIn, windowEnd } from './util.js';
+import { OCCURRENCE_WINDOW_DAYS, todayIn, windowEnd } from './util.js';
 
 export type GenerateOccurrencesResult = {
   readonly created: readonly Occurrence[];
@@ -31,7 +31,7 @@ export function createGenerationUseCases(deps: ApplicationDeps) {
     readonly timeZone: string;
     readonly windowDays?: number;
   }) => {
-    const windowDays = input.windowDays ?? 14;
+    const windowDays = input.windowDays ?? OCCURRENCE_WINDOW_DAYS;
     const today = todayIn(deps, input.timeZone);
     const to = windowEnd(today, windowDays);
     const familyId = input.context.actor.familyId;

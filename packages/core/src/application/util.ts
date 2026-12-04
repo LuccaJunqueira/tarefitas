@@ -10,6 +10,9 @@ export function todayIn(deps: ApplicationDeps, timeZone: string): LocalDate {
   return localDateOf(deps.clock.now(), timeZone);
 }
 
+/** Janela de geracao e reconciliacao: hoje ate hoje + 13, inclusive. */
+export const OCCURRENCE_WINDOW_DAYS = 14;
+
 export function windowEnd(today: LocalDate, days: number): LocalDate {
   return addDays(today, days - 1);
 }
