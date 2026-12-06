@@ -217,8 +217,9 @@ export function occurrenceKey(
 
 /**
  * "Intocada" e a ocorrencia pendente em que a crianca ainda nao escolheu a
- * opcao de um grupo nem mudou a ordem original das etapas. No banco, a mesma
- * regra tambem exige ausencia de eventos.
+ * opcao de um grupo nem mudou a ordem original das etapas. O banco reproduz
+ * exatamente esta regra: status pendente, grupo sem escolha e ordem atual
+ * igual a original. Eventos nao entram na conta.
  */
 export function isUntouched(occurrence: Occurrence): boolean {
   if (occurrence.status !== 'pendente') {
