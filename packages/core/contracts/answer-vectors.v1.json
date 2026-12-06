@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "description": "Casos pareados de comparacao de resposta do quiz. O TypeScript usa answerMatches; o SQL usa app.answers_match; os dois precisam devolver o mesmo resultado para cada id.",
+  "normalization": {
+    "unicode": "NFC",
+    "trim": "espacos ASCII nas pontas: espaco, tab, LF, CR, FF, VT",
+    "case": "minusculas",
+    "accent": "preservado; nao ha remocao de acento",
+    "internalWhitespace": "preservado; nao ha colapso de espaco interno",
+    "sql": "lower(normalize(btrim(valor, E' \\t\\n\\r\\f\\v'), NFC))"
+  },
+  "cases": [
+    {
+      "id": "resposta/caixa",
+      "correctAnswer": "Café",
+      "answer": "café",
+      "expected": true
+    },
+    {
+      "id": "resposta/espacos",
+      "correctAnswer": "4",
+      "answer": "  4  ",
+      "expected": true
+    },
+    {
+      "id": "resposta/tabs",
+      "correctAnswer": "4",
+      "answer": "\t4\t",
+      "expected": true
+    },
+    {
+      "id": "resposta/acento-igual",
+      "correctAnswer": "café",
+      "answer": "CAFÉ",
+      "expected": true
+    },
+    {
+      "id": "resposta/acento-diferente",
+      "correctAnswer": "café",
+      "answer": "cafe",
+      "expected": false
+    },
+    {
+      "id": "resposta/nfd-nfc",
+      "correctAnswer": "café",
+      "answer": "cafe\u0301",
+      "expected": true
+    },
+    {
+      "id": "resposta/espaco-interno",
+      "correctAnswer": "2 + 2",
+      "answer": "2+2",
+      "expected": false
+    },
+    {
+      "id": "resposta/so-espacos",
+      "correctAnswer": "4",
+      "answer": "   ",
+      "expected": false
+    },
+    {
+      "id": "resposta/nbsp-nao-removido",
+      "correctAnswer": "4",
+      "answer": "\u00a04\u00a0",
+      "expected": false,
+      "note": "NBSP nao e espaco ASCII; o app deve normalizar antes de enviar, ou o contrato muda nos dois lados."
+    },
+    {
+      "id": "resposta/sem-gabarito",
+      "answer": "4",
+      "expected": false,
+      "note": "Etapa sem gabarito nunca compara; a resposta nao pode virar acerto por ausencia de chave."
+    }
+  ]
+}

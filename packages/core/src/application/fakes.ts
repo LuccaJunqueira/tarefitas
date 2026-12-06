@@ -1,3 +1,4 @@
+import { answerMatches } from '../domain/answer.js';
 import type { ChoiceGroup } from '../domain/choice-group.js';
 import { id, type ChildId, type ChoiceGroupId, type Id, type TemplateId } from '../domain/ids.js';
 import type { Occurrence } from '../domain/occurrence.js';
@@ -180,15 +181,11 @@ export class InMemoryOccurrenceRepository implements OccurrenceRepository {
 
 export class FakeAnswerChecker implements AnswerChecker {
   isCorrect(step: TaskStep, answer: string): boolean {
-    if (
-      step.kind !== 'quiz' ||
-      step.correctAnswer === undefined ||
-      step.correctAnswer.trim() === ''
-    ) {
+    if (step.kind !== 'quiz') {
       return false;
     }
 
-    return step.correctAnswer.trim().toLowerCase() === answer.trim().toLowerCase();
+    return answerMatches(step.correctAnswer, answer);
   }
 }
 
