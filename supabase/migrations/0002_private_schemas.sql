@@ -30,12 +30,11 @@ begin
 end
 $$;
 
--- Objetos futuros: nada para PUBLIC. `authenticated` so recebe EXECUTE
--- explicitamente nas funcoes de politica; `private` nao recebe nada.
-alter default privileges in schema app revoke all on tables from public;
-alter default privileges in schema app revoke all on sequences from public;
-alter default privileges in schema app revoke all on functions from public;
-
-alter default privileges in schema private revoke all on tables from public;
-alter default privileges in schema private revoke all on sequences from public;
-alter default privileges in schema private revoke all on functions from public;
+-- Objetos futuros: os GRANT sao explicitos, objeto a objeto. Nao usamos
+-- `ALTER DEFAULT PRIVILEGES ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`:
+-- no Postgres, revogar o EXECUTE implicito de PUBLIC nao grava ACL e o
+-- privilegio volta. Cada funcao de `app` nasce com
+-- `revoke all on function ... from public` e
+-- `grant execute on function ... to authenticated` na migration que a cria.
+-- Em `private`, a ausencia de USAGE no schema ja bloqueia `anon` e
+-- `authenticated`; as funcoes de la tambem revogam PUBLIC explicitamente.
