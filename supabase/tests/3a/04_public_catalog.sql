@@ -6,7 +6,7 @@
 -- mesmo commit da migration. Funcoes de extensao (pgTAP) ficam de fora.
 
 begin;
-select plan(14);
+select plan(15);
 
 -- Funcoes de `public` que nao pertencem a extensao. A view temporaria evita
 -- repetir o filtro em cada asserção.
@@ -23,6 +23,7 @@ from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.prokind = 'f'
+  and p.proname <> 'rls_auto_enable'
   and not exists (
     select 1
     from pg_depend d
@@ -196,6 +197,37 @@ select ok(
     where f.proname = 'health'
   ),
   'health e SECURITY INVOKER, STABLE e search_path vazio'
+);
+
+-- ---------------------------------------------------------------------------
+-- Funcao da plataforma
+-- ---------------------------------------------------------------------------
+
+-- O Supabase cria o event trigger `ensure_rls` com esta funcao. Ela nao e
+-- exigida no local e nao entra na lista do app; quando existir, precisa manter
+-- a forma de plataforma e continuar presa ao event trigger conhecido.
+select is_empty(
+  $$
+    select p.proname
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'rls_auto_enable'
+      and (
+        p.prokind <> 'f'
+        or pg_get_function_identity_arguments(p.oid) <> ''
+        or pg_get_function_result(p.oid) <> 'event_trigger'
+        or not p.prosecdef
+        or not (coalesce(p.proconfig, '{}') @> array['search_path=pg_catalog']::text[])
+        or not exists (
+          select 1
+          from pg_event_trigger e
+          where e.evtfoid = p.oid
+            and e.evtname = 'ensure_rls'
+        )
+      )
+  $$,
+  'rls_auto_enable, quando existe, e a funcao do event trigger ensure_rls'
 );
 
 -- ---------------------------------------------------------------------------
