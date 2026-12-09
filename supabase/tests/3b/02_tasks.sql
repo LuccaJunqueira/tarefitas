@@ -7,7 +7,7 @@
 -- `set constraints all immediate` para nao depender do commit (que nao ocorre).
 
 begin;
-select plan(74);
+select plan(70);
 
 create function test_edit_today() returns date
 language sql stable as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
@@ -36,80 +36,6 @@ begin
   );
 end;
 $$;
-
--- ---------------------------------------------------------------------------
--- Catalogo: as cinco funcoes novas sao SECURITY DEFINER, search_path vazio,
--- executaveis so por authenticated (nem anon, nem PUBLIC).
--- ---------------------------------------------------------------------------
-
-select is_empty(
-  $$
-    select p.oid::regprocedure
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.proname in (
-        'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit'
-      )
-      and (
-        not p.prosecdef
-        or not (coalesce(p.proconfig, '{}') @> array['search_path=""']::text[])
-      )
-  $$,
-  'funcoes da 0007 sao SECURITY DEFINER com search_path vazio'
-);
-
-select is_empty(
-  $$
-    select t
-    from unnest(array[
-      'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit'
-    ]) as t
-    where not exists (
-      select 1
-      from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public'
-        and p.proname = t
-        and has_function_privilege('authenticated', p.oid, 'EXECUTE')
-    )
-  $$,
-  'authenticated executa as cinco funcoes da 0007'
-);
-
-select is_empty(
-  $$
-    select p.proname
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.proname in (
-        'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit'
-      )
-      and has_function_privilege('anon', p.oid, 'EXECUTE')
-  $$,
-  'anon nao executa funcoes da 0007'
-);
-
-select is_empty(
-  $$
-    select p.proname
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-    where n.nspname = 'public'
-      and p.proname in (
-        'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit'
-      )
-      and a.grantee = 0
-      and a.privilege_type = 'EXECUTE'
-  $$,
-  'PUBLIC nao executa funcoes da 0007'
-);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -255,6 +181,11 @@ select is(
   0,
   'o retorno de create_task nao contem o gabarito'
 );
+
+-- Forca a constraint trigger adiada ainda como authenticated: prova que o
+-- caminho feliz do create_task passa pela trava de versao no papel real.
+set constraints all immediate;
+set constraints all deferred;
 
 -- Assercoes que precisam ler tabelas sem GRANT para authenticated.
 reset role;

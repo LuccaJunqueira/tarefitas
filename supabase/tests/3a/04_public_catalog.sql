@@ -1,0 +1,254 @@
+-- Trava global de catalogo: as funcoes de `public`, o alcance de `anon` e
+-- `authenticated`, e a regra de que gatilho adiado que le `private` e
+-- SECURITY DEFINER. Roda sem fixtures e termina em rollback.
+--
+-- Esta lista e a fonte da verdade: cada funcao nova em `public` entra aqui no
+-- mesmo commit da migration. Funcoes de extensao (pgTAP) ficam de fora.
+
+begin;
+select plan(14);
+
+-- Funcoes de `public` que nao pertencem a extensao. A view temporaria evita
+-- repetir o filtro em cada asserção.
+create temporary view test_public_functions as
+select
+  p.oid,
+  p.proname,
+  p.prosecdef,
+  p.provolatile,
+  p.proconfig,
+  p.proacl,
+  p.proowner
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.prokind = 'f'
+  and not exists (
+    select 1
+    from pg_depend d
+    where d.classid = 'pg_proc'::regclass
+      and d.objid = p.oid
+      and d.deptype = 'e'
+  );
+
+-- Gatilhos adiados de `public` e `private`.
+create temporary view test_deferred_triggers as
+select
+  c.relname as table_name,
+  t.tgname,
+  p.proname as function_name,
+  p.prosecdef,
+  p.prosrc
+from pg_trigger t
+join pg_proc p on p.oid = t.tgfoid
+join pg_class c on c.oid = t.tgrelid
+join pg_namespace n on n.oid = c.relnamespace
+where not t.tgisinternal
+  and t.tgdeferrable
+  and n.nspname in ('public', 'private');
+
+-- ---------------------------------------------------------------------------
+-- Funcoes de public: lista exata, sem overload
+-- ---------------------------------------------------------------------------
+
+select is_empty(
+  $$
+    select proname
+    from test_public_functions
+    where proname not in (
+      'health', 'apply_generation_plan', 'delete_untouched',
+      'create_task', 'apply_task_edit', 'archive_task',
+      'create_choice_group', 'get_task_edit'
+    )
+  $$,
+  'public nao tem funcao fora das oito conhecidas'
+);
+
+select is_empty(
+  $$
+    select t
+    from unnest(array[
+      'health', 'apply_generation_plan', 'delete_untouched',
+      'create_task', 'apply_task_edit', 'archive_task',
+      'create_choice_group', 'get_task_edit'
+    ]) as t
+    where not exists (
+      select 1 from test_public_functions f where f.proname = t
+    )
+  $$,
+  'as oito funcoes conhecidas existem em public'
+);
+
+select is_empty(
+  $$
+    select proname
+    from test_public_functions
+    group by proname
+    having count(*) > 1
+  $$,
+  'nenhuma funcao de public tem overload'
+);
+
+-- ---------------------------------------------------------------------------
+-- authenticated: executa exatamente as oito
+-- ---------------------------------------------------------------------------
+
+select is_empty(
+  $$
+    select f.proname
+    from test_public_functions f
+    where has_function_privilege('authenticated', f.oid, 'EXECUTE')
+      and f.proname not in (
+        'health', 'apply_generation_plan', 'delete_untouched',
+        'create_task', 'apply_task_edit', 'archive_task',
+        'create_choice_group', 'get_task_edit'
+      )
+  $$,
+  'authenticated nao executa funcao de public fora da lista'
+);
+
+select is_empty(
+  $$
+    select t
+    from unnest(array[
+      'health', 'apply_generation_plan', 'delete_untouched',
+      'create_task', 'apply_task_edit', 'archive_task',
+      'create_choice_group', 'get_task_edit'
+    ]) as t
+    where not exists (
+      select 1
+      from test_public_functions f
+      where f.proname = t
+        and has_function_privilege('authenticated', f.oid, 'EXECUTE')
+    )
+  $$,
+  'authenticated executa as oito funcoes de public'
+);
+
+-- ---------------------------------------------------------------------------
+-- anon: so health
+-- ---------------------------------------------------------------------------
+
+select is_empty(
+  $$
+    select f.proname
+    from test_public_functions f
+    where has_function_privilege('anon', f.oid, 'EXECUTE')
+      and f.proname <> 'health'
+  $$,
+  'anon nao executa funcao de public alem de health'
+);
+
+select is_empty(
+  $$
+    select 1
+    from test_public_functions f
+    where f.proname = 'health'
+      and not has_function_privilege('anon', f.oid, 'EXECUTE')
+  $$,
+  'anon executa health'
+);
+
+-- ---------------------------------------------------------------------------
+-- PUBLIC: nenhum EXECUTE
+-- ---------------------------------------------------------------------------
+
+select is_empty(
+  $$
+    select f.proname
+    from test_public_functions f
+    cross join lateral aclexplode(
+      coalesce(f.proacl, acldefault('f', f.proowner))
+    ) a
+    where a.grantee = 0
+      and a.privilege_type = 'EXECUTE'
+  $$,
+  'PUBLIC nao executa funcao de public'
+);
+
+-- ---------------------------------------------------------------------------
+-- Forma das funcoes
+-- ---------------------------------------------------------------------------
+
+select is_empty(
+  $$
+    select f.proname
+    from test_public_functions f
+    where f.proname in (
+      'apply_generation_plan', 'delete_untouched',
+      'create_task', 'apply_task_edit', 'archive_task',
+      'create_choice_group', 'get_task_edit'
+    )
+      and (
+        not f.prosecdef
+        or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
+      )
+  $$,
+  'as sete funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
+);
+
+select ok(
+  (
+    select not f.prosecdef
+      and f.provolatile = 's'
+      and coalesce(f.proconfig, '{}') @> array['search_path=""']::text[]
+    from test_public_functions f
+    where f.proname = 'health'
+  ),
+  'health e SECURITY INVOKER, STABLE e search_path vazio'
+);
+
+-- ---------------------------------------------------------------------------
+-- Gatilhos adiados
+-- ---------------------------------------------------------------------------
+
+select is_empty(
+  $$
+    (select table_name || ':' || tgname from test_deferred_triggers)
+    except
+    select unnest(array[
+      'task_versions:task_versions_consistency',
+      'choice_groups:choice_groups_options_count',
+      'occurrences:occurrences_steps_permutation'
+    ])
+  $$,
+  'nao existe gatilho adiado fora dos tres conhecidos'
+);
+
+select is_empty(
+  $$
+    select unnest(array[
+      'task_versions:task_versions_consistency',
+      'choice_groups:choice_groups_options_count',
+      'occurrences:occurrences_steps_permutation'
+    ])
+    except
+    (select table_name || ':' || tgname from test_deferred_triggers)
+  $$,
+  'os tres gatilhos adiados conhecidos existem'
+);
+
+-- O regex em prosrc e uma guarda para gatilho novo; a prova do caso real e a
+-- asserção explícita de task_versions_consistency abaixo.
+select is_empty(
+  $$
+    select table_name || ':' || tgname
+    from test_deferred_triggers
+    where prosrc ~ 'private\.'
+      and not prosecdef
+  $$,
+  'todo gatilho adiado que le private e SECURITY DEFINER'
+);
+
+select ok(
+  (
+    select prosecdef
+    from test_deferred_triggers
+    where table_name = 'task_versions'
+      and tgname = 'task_versions_consistency'
+  ),
+  'a trava adiada de versao e SECURITY DEFINER'
+);
+
+select * from finish();
+rollback;
