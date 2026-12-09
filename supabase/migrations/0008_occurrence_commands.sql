@@ -1241,3 +1241,137 @@ revoke all on function public.resume_timer(uuid)
   from public, anon, authenticated;
 grant execute on function public.resume_timer(uuid)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.submit_occurrence
+-- ---------------------------------------------------------------------------
+
+create function public.submit_occurrence(p_occurrence_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_now timestamptz := now();
+  v_expired boolean := false;
+  v_wait_reason text;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status = 'aprovada' then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  if v_occurrence.status = 'aguardandoResponsavel'
+    and v_occurrence.wait_reason in ('exigida', 'dissertativa')
+  then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  if v_occurrence.status = 'cancelada' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'esta ocorrencia ja terminou'
+    );
+  end if;
+
+  if v_occurrence.status <> 'emAndamento' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'so e possivel enviar uma tarefa em andamento'
+    );
+  end if;
+
+  if v_occurrence.timer_limit_ms is not null then
+    if v_occurrence.timer_state = 'running' then
+      v_expired := (
+        v_occurrence.timer_accumulated_ms
+        + greatest(
+          0,
+          floor(
+            extract(epoch from (v_now - v_occurrence.timer_started_at)) * 1000
+          )::integer
+        )
+      ) >= v_occurrence.timer_limit_ms;
+    elsif v_occurrence.timer_state = 'paused' then
+      v_expired := v_occurrence.timer_accumulated_ms
+        >= v_occurrence.timer_limit_ms;
+    end if;
+  end if;
+
+  if not v_expired and exists (
+    select 1
+    from public.occurrence_steps s
+    where s.occurrence_id = p_occurrence_id
+      and not s.completed
+  ) then
+    perform private.raise_domain_error(
+      'INCOMPLETE_STEPS', 'ainda ha etapas sem concluir'
+    );
+  end if;
+
+  perform private.pause_timer_if_running(p_occurrence_id);
+
+  if v_occurrence.requires_confirmation then
+    select case
+      when exists (
+        select 1
+        from public.occurrence_steps s
+        where s.occurrence_id = p_occurrence_id
+          and s.kind = 'essay'
+      ) then 'dissertativa'
+      else 'exigida'
+    end
+    into v_wait_reason;
+
+    update public.occurrences
+    set status = 'aguardandoResponsavel',
+        wait_reason = v_wait_reason,
+        submitted_at = v_now
+    where id = p_occurrence_id;
+
+    insert into public.occurrence_events (
+      family_id, child_id, occurrence_id, type, actor_id
+    )
+    values (
+      v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+      'OccurrenceSubmitted', app.current_profile_id()
+    );
+  else
+    update public.occurrences
+    set status = 'aprovada',
+        wait_reason = null,
+        submitted_at = v_now,
+        finished_at = v_now,
+        points_granted = points_base
+    where id = p_occurrence_id;
+
+    insert into public.occurrence_events (
+      family_id, child_id, occurrence_id, type, actor_id
+    )
+    values
+      (
+        v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+        'OccurrenceSubmitted', app.current_profile_id()
+      ),
+      (
+        v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+        'OccurrenceApproved', app.current_profile_id()
+      );
+
+    perform private.award_child_base(p_occurrence_id);
+    perform private.award_parent_approve(p_occurrence_id);
+  end if;
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.submit_occurrence(uuid) is
+  'Envia a ocorrencia; sem confirmacao aprova e credita os pontos na mesma transacao, com replay pelo estado.';
+
+revoke all on function public.submit_occurrence(uuid)
+  from public, anon, authenticated;
+grant execute on function public.submit_occurrence(uuid)
+  to authenticated;

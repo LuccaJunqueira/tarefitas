@@ -59,10 +59,10 @@ select is_empty(
     where proname not in (
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer'
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence'
     )
   $$,
-  'public nao tem funcao fora das dezesseis conhecidas'
+  'public nao tem funcao fora das dezessete conhecidas'
 );
 
 select is_empty(
@@ -71,13 +71,13 @@ select is_empty(
     from unnest(array[
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer'
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence'
     ]) as t
     where not exists (
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as dezesseis funcoes conhecidas existem em public'
+  'as dezessete funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -91,7 +91,7 @@ select is_empty(
 );
 
 -- ---------------------------------------------------------------------------
--- authenticated: executa exatamente as dezesseis
+-- authenticated: executa exatamente as dezessete
 -- ---------------------------------------------------------------------------
 
 select is_empty(
@@ -102,7 +102,7 @@ select is_empty(
       and f.proname not in (
         'health', 'apply_generation_plan', 'delete_untouched',
         'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer'
+        'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
@@ -114,7 +114,7 @@ select is_empty(
     from unnest(array[
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer'
+        'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence'
     ]) as t
     where not exists (
       select 1
@@ -123,7 +123,7 @@ select is_empty(
         and has_function_privilege('authenticated', f.oid, 'EXECUTE')
     )
   $$,
-  'authenticated executa as dezesseis funcoes de public'
+  'authenticated executa as dezessete funcoes de public'
 );
 
 -- ---------------------------------------------------------------------------
@@ -178,14 +178,14 @@ select is_empty(
     where f.proname in (
       'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer'
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence'
     )
       and (
         not f.prosecdef
         or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
       )
   $$,
-  'as quinze funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
+  'as dezesseis funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
 );
 
 select ok(
