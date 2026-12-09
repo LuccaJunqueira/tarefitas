@@ -811,3 +811,220 @@ revoke all on function public.use_shield(uuid, uuid, uuid)
   from public, anon, authenticated;
 grant execute on function public.use_shield(uuid, uuid, uuid)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.get_choice_group_options
+-- ---------------------------------------------------------------------------
+
+create function public.get_choice_group_options(p_occurrence_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_options jsonb;
+begin
+  select o.* into v_occurrence
+  from public.occurrences o
+  where o.id = p_occurrence_id
+    and o.family_id = app.current_family_id();
+
+  if not found then
+    perform private.raise_domain_error(
+      'OCCURRENCE_NOT_FOUND', 'ocorrencia nao encontrada na familia'
+    );
+  end if;
+
+  if app.current_child_id() is not null then
+    if v_occurrence.child_id <> app.current_child_id() then
+      perform private.raise_domain_error(
+        'ROLE_NOT_ALLOWED', 'esta ocorrencia nao e desta crianca'
+      );
+    end if;
+  elsif not app.is_parent() then
+    perform private.raise_domain_error(
+      'ROLE_NOT_ALLOWED', 'ator nao pode ler as opcoes desta ocorrencia'
+    );
+  end if;
+
+  if v_occurrence.source_type <> 'choice_group' then
+    perform private.raise_domain_error(
+      'INVALID_CHOICE_GROUP', 'esta ocorrencia nao e um grupo de escolha'
+    );
+  end if;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'templateId', op.template_id,
+        'position', op.position,
+        'title', v.title,
+        'icon', v.icon,
+        'category', v.category,
+        'pointsBase', v.points_base,
+        'requiresConfirmation', v.requires_confirmation,
+        'timerLimitMs', v.timer_limit_ms
+      )
+      order by op.position
+    ),
+    '[]'::jsonb
+  )
+  into v_options
+  from public.occurrence_options op
+  left join lateral (
+    select tv.title, tv.icon, tv.category, tv.points_base,
+           tv.requires_confirmation, tv.timer_limit_ms
+    from public.task_versions tv
+    where tv.template_id = op.template_id
+    order by tv.version_number desc
+    limit 1
+  ) v on true
+  where op.occurrence_id = p_occurrence_id;
+
+  return v_options;
+end;
+$$;
+
+comment on function public.get_choice_group_options(uuid) is
+  'Opcoes do grupo com os dados da versao mais recente; so para a crianca dona ou responsavel da familia.';
+
+revoke all on function public.get_choice_group_options(uuid)
+  from public, anon, authenticated;
+grant execute on function public.get_choice_group_options(uuid)
+  to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.choose_option
+-- ---------------------------------------------------------------------------
+
+create function public.choose_option(
+  p_occurrence_id uuid,
+  p_template_id uuid
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_version public.task_versions%rowtype;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if p_template_id is null then
+    perform private.raise_domain_error(
+      'INVALID_ID', 'a opcao escolhida precisa de template'
+    );
+  end if;
+
+  if v_occurrence.source_type <> 'choice_group' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'esta ocorrencia nao e um grupo de escolha'
+    );
+  end if;
+
+  if v_occurrence.status <> 'pendente' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'a escolha so acontece antes de comecar'
+    );
+  end if;
+
+  if v_occurrence.template_id is not null then
+    if v_occurrence.template_id = p_template_id then
+      return private.occurrence_payload(p_occurrence_id);
+    end if;
+
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'a opcao desta ocorrencia ja foi escolhida'
+    );
+  end if;
+
+  if not exists (
+    select 1
+    from public.occurrence_options op
+    where op.occurrence_id = p_occurrence_id
+      and op.template_id = p_template_id
+  ) then
+    perform private.raise_domain_error(
+      'INVALID_CHOICE_GROUP', 'opcao escolhida nao pertence ao grupo'
+    );
+  end if;
+
+  select v.* into v_version
+  from public.task_versions v
+  where v.template_id = p_template_id
+  order by v.version_number desc
+  limit 1;
+
+  if not found then
+    perform private.raise_domain_error(
+      'VERSION_NOT_FOUND', 'a opcao escolhida nao tem versao'
+    );
+  end if;
+
+  update public.occurrences
+  set template_id = p_template_id,
+      version_id = v_version.id,
+      title = v_version.title,
+      scheduled_time = v_version.scheduled_time,
+      points_base = v_version.points_base,
+      requires_confirmation = v_version.requires_confirmation,
+      step_order_mode = v_version.step_order_mode,
+      timer_limit_ms = v_version.timer_limit_ms,
+      timer_state = case
+        when v_version.timer_limit_ms is null then null else 'notStarted'
+      end,
+      timer_accumulated_ms = case
+        when v_version.timer_limit_ms is null then null else 0
+      end,
+      timer_started_at = null
+  where id = p_occurrence_id;
+
+  insert into public.occurrence_steps (
+    family_id, child_id, occurrence_id, step_id, version_id, position,
+    original_position, kind, auto_corrected, shield_uses_remaining
+  )
+  select
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id, s.id,
+    v_version.id, s.position, s.position, s.kind,
+    (
+      s.kind = 'quiz' and exists (
+        select 1 from private.step_answer_keys k where k.step_id = s.id
+      )
+    ),
+    case
+      when s.kind = 'quiz'
+        and s.shield_enabled
+        and exists (
+          select 1 from private.step_answer_keys k where k.step_id = s.id
+        )
+      then 1
+      else 0
+    end
+  from public.task_steps s
+  where s.version_id = v_version.id;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'OptionChosen', app.current_profile_id()
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.choose_option(uuid, uuid) is
+  'Fixa a opcao e a versao da ocorrencia de grupo; repetir a mesma opcao devolve o estado sem evento.';
+
+revoke all on function public.choose_option(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.choose_option(uuid, uuid)
+  to authenticated;
