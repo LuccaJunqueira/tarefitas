@@ -35,7 +35,7 @@ select is_empty(
       'choice_groups:SELECT', 'choice_group_options:SELECT',
       'occurrences:SELECT', 'occurrence_options:SELECT',
       'occurrence_steps:SELECT', 'occurrence_events:SELECT',
-      'point_ledger:SELECT'
+      'point_ledger:SELECT', 'child_balances:SELECT'
     ])
   $$,
   'authenticated nao tem GRANT de tabela fora da lista'
@@ -50,7 +50,7 @@ select is_empty(
       'choice_groups:SELECT', 'choice_group_options:SELECT',
       'occurrences:SELECT', 'occurrence_options:SELECT',
       'occurrence_steps:SELECT', 'occurrence_events:SELECT',
-      'point_ledger:SELECT'
+      'point_ledger:SELECT', 'child_balances:SELECT'
     ])
     except
     (select table_name || ':' || privilege_type
@@ -58,7 +58,7 @@ select is_empty(
      where table_schema = 'public'
        and grantee = 'authenticated')
   $$,
-  'authenticated tem SELECT nas 15 tabelas publicas'
+  'authenticated tem SELECT nas 16 relacoes publicas'
 );
 
 select is_empty(
