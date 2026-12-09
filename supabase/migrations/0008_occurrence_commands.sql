@@ -700,3 +700,114 @@ revoke all on function public.answer_step(uuid, uuid, text, uuid)
   from public, anon, authenticated;
 grant execute on function public.answer_step(uuid, uuid, text, uuid)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.use_shield
+-- ---------------------------------------------------------------------------
+
+create function public.use_shield(
+  p_occurrence_id uuid,
+  p_step_id uuid,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_step public.occurrence_steps%rowtype;
+  v_replay jsonb;
+  v_response jsonb;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if p_request_id is null then
+    perform private.raise_domain_error(
+      'INVALID_ID', 'request_id obrigatorio para usar o escudo'
+    );
+  end if;
+
+  v_replay := private.replay_command(
+    p_occurrence_id, p_request_id, 'use_shield', p_step_id
+  );
+
+  if v_replay is not null then
+    return v_replay;
+  end if;
+
+  if not (
+    v_occurrence.status = 'emAndamento'
+    or (
+      v_occurrence.status = 'aguardandoResponsavel'
+      and v_occurrence.wait_reason = 'respostaIncorreta'
+    )
+  ) then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION',
+      'escudo so e usado durante a tarefa ou apos uma resposta incorreta'
+    );
+  end if;
+
+  select s.* into v_step
+  from public.occurrence_steps s
+  where s.occurrence_id = p_occurrence_id
+    and s.step_id = p_step_id;
+
+  if not found then
+    perform private.raise_domain_error(
+      'STEP_NOT_FOUND', 'etapa nao encontrada nesta ocorrencia'
+    );
+  end if;
+
+  if v_step.kind <> 'quiz' then
+    perform private.raise_domain_error(
+      'INVALID_STEP', 'escudo so existe em passo de quiz'
+    );
+  end if;
+
+  if v_step.shield_uses_remaining <= 0 then
+    perform private.raise_domain_error(
+      'SHIELD_NOT_AVAILABLE', 'nao ha escudo disponivel para esta etapa'
+    );
+  end if;
+
+  update public.occurrence_steps
+  set shield_uses_remaining = shield_uses_remaining - 1
+  where occurrence_id = p_occurrence_id
+    and step_id = p_step_id;
+
+  if v_occurrence.status = 'aguardandoResponsavel' then
+    update public.occurrences
+    set status = 'emAndamento',
+        wait_reason = null
+    where id = p_occurrence_id;
+  end if;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id, step_id, detail
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'ShieldUsed', app.current_profile_id(), p_step_id, 'step'
+  );
+
+  v_response := private.occurrence_payload(p_occurrence_id);
+
+  perform private.store_command(
+    p_occurrence_id, p_request_id, 'use_shield', p_step_id, v_response
+  );
+
+  return v_response;
+end;
+$$;
+
+comment on function public.use_shield(uuid, uuid, uuid) is
+  'Consome o escudo da etapa e devolve a ocorrencia; sem estoque no schema ate a Etapa 8.';
+
+revoke all on function public.use_shield(uuid, uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.use_shield(uuid, uuid, uuid)
+  to authenticated;
