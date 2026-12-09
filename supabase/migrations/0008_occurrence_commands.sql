@@ -1120,3 +1120,124 @@ revoke all on function public.reorder_steps(uuid, uuid[])
   from public, anon, authenticated;
 grant execute on function public.reorder_steps(uuid, uuid[])
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.pause_timer e public.resume_timer
+-- ---------------------------------------------------------------------------
+
+create function public.pause_timer(
+  p_occurrence_id uuid,
+  p_reason text
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status <> 'emAndamento' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'so e possivel pausar uma tarefa em andamento'
+    );
+  end if;
+
+  if p_reason not in ('appExit', 'help', 'timeRequest') then
+    perform private.raise_domain_error(
+      'INVALID_ID', 'motivo de pausa desconhecido'
+    );
+  end if;
+
+  if v_occurrence.timer_state is null
+    or v_occurrence.timer_state = 'notStarted'
+  then
+    perform private.raise_domain_error(
+      'TIMER_NOT_RUNNING', 'o timer nao esta rodando'
+    );
+  end if;
+
+  if v_occurrence.timer_state = 'paused' then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  perform private.pause_timer_if_running(p_occurrence_id);
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id, detail
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'TimerPaused', app.current_profile_id(), p_reason
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.pause_timer(uuid, text) is
+  'Pausa o timer em andamento; repetir com o timer ja pausado devolve o estado sem evento.';
+
+revoke all on function public.pause_timer(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.pause_timer(uuid, text)
+  to authenticated;
+
+create function public.resume_timer(p_occurrence_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_now timestamptz := now();
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status <> 'emAndamento' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'so e possivel retomar uma tarefa em andamento'
+    );
+  end if;
+
+  if v_occurrence.timer_state is null
+    or v_occurrence.timer_state = 'notStarted'
+  then
+    perform private.raise_domain_error(
+      'TIMER_NOT_PAUSED', 'o timer nao esta pausado'
+    );
+  end if;
+
+  if v_occurrence.timer_state = 'running' then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  update public.occurrences
+  set timer_state = 'running',
+      timer_started_at = v_now
+  where id = p_occurrence_id;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'TimerResumed', app.current_profile_id()
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.resume_timer(uuid) is
+  'Retoma o timer pausado; repetir com o timer ja rodando devolve o estado sem evento.';
+
+revoke all on function public.resume_timer(uuid)
+  from public, anon, authenticated;
+grant execute on function public.resume_timer(uuid)
+  to authenticated;
