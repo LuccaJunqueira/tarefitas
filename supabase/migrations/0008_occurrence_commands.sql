@@ -1,0 +1,433 @@
+-- Etapa 3, B1: comandos da ocorrencia, helpers e pontos.
+--
+-- Regras desta migration:
+--   * toda funcao de escrita valida ator, familia, crianca e estado antes de
+--     gravar; a crianca so age na propria ocorrencia;
+--   * `answer_step` e `use_shield` recebem `p_request_id` e guardam a resposta
+--     anterior em `private.command_requests`, para separar retry de rede de
+--     repeticao deliberada;
+--   * a resposta do quiz e comparada por `app.answers_match`, que reproduz
+--     `answer.ts` (NFC, trim ASCII, minusculas) e nunca devolve o gabarito;
+--   * o credito de pontos usa `entry_key` idempotente e acontece na mesma
+--     transacao do comando;
+--   * o retorno e sempre a projecao de `private.occurrence_payload`, sem
+--     gabarito e sem dado de outra familia.
+
+-- ---------------------------------------------------------------------------
+-- app.normalize_answer e app.answers_match
+-- ---------------------------------------------------------------------------
+
+create function app.normalize_answer(p_value text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select pg_catalog.lower(
+    normalize(
+      pg_catalog.btrim(p_value, E' \t\n\r\f\v'),
+      NFC
+    )
+  );
+$$;
+
+comment on function app.normalize_answer(text) is
+  'NFC + trim de espacos ASCII nas pontas + minusculas; espaco interno e acento preservados.';
+
+revoke all on function app.normalize_answer(text) from public;
+
+create function app.answers_match(p_correct_answer text, p_answer text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when p_correct_answer is null or p_answer is null then false
+    else app.normalize_answer(p_correct_answer) <> ''
+      and app.normalize_answer(p_correct_answer) = app.normalize_answer(p_answer)
+  end;
+$$;
+
+comment on function app.answers_match(text, text) is
+  'Compara resposta com gabarito pela mesma regra de answer.ts; gabarito ausente ou vazio nunca casa.';
+
+revoke all on function app.answers_match(text, text) from public;
+
+-- ---------------------------------------------------------------------------
+-- private.command_requests
+--
+-- Fora da Data API, sem GRANT e com RLS sem politica. A chave e
+-- (ator, ocorrencia, request_id); `command` e `step_id` impedem reutilizar o
+-- mesmo id em outro comando e a resposta guardada e devolvida no replay.
+-- ---------------------------------------------------------------------------
+
+create table private.command_requests (
+  actor_id uuid not null,
+  occurrence_id uuid not null,
+  request_id uuid not null,
+  command text not null,
+  step_id uuid,
+  response jsonb not null,
+  created_at timestamptz not null default now(),
+  constraint command_requests_pkey primary key (actor_id, occurrence_id, request_id),
+  constraint command_requests_actor_fkey foreign key (actor_id)
+    references public.profiles (id) on delete restrict,
+  constraint command_requests_occurrence_fkey foreign key (occurrence_id)
+    references public.occurrences (id) on delete restrict,
+  constraint command_requests_command_check check (
+    command in ('answer_step', 'use_shield') and step_id is not null
+  )
+);
+
+comment on table private.command_requests is
+  'Replay idempotente de answer_step/use_shield por ator, ocorrencia e request_id; sem GRANT.';
+
+alter table private.command_requests enable row level security;
+
+revoke all on table private.command_requests from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- private.lock_child_occurrence
+-- ---------------------------------------------------------------------------
+
+create function private.lock_child_occurrence(p_occurrence_id uuid)
+returns public.occurrences
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_child_id uuid := app.current_child_id();
+  v_family_id uuid := app.current_family_id();
+begin
+  if p_occurrence_id is null then
+    perform private.raise_domain_error('INVALID_ID', 'ocorrencia precisa de id');
+  end if;
+
+  if v_child_id is null or v_family_id is null then
+    perform private.raise_domain_error(
+      'INVALID_ACTOR', 'ator nao e crianca autenticada'
+    );
+  end if;
+
+  select o.* into v_occurrence
+  from public.occurrences o
+  where o.id = p_occurrence_id
+    and o.family_id = v_family_id
+  for update;
+
+  if not found then
+    perform private.raise_domain_error(
+      'OCCURRENCE_NOT_FOUND', 'ocorrencia nao encontrada na familia'
+    );
+  end if;
+
+  if v_occurrence.child_id <> v_child_id then
+    perform private.raise_domain_error(
+      'ROLE_NOT_ALLOWED', 'esta ocorrencia nao e desta crianca'
+    );
+  end if;
+
+  return v_occurrence;
+end;
+$$;
+
+comment on function private.lock_child_occurrence(uuid) is
+  'Trava a ocorrencia e valida crianca, familia e dono para os comandos da crianca.';
+
+revoke all on function private.lock_child_occurrence(uuid) from public;
+
+-- ---------------------------------------------------------------------------
+-- private.occurrence_payload
+-- ---------------------------------------------------------------------------
+
+create function private.occurrence_payload(p_occurrence_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'occurrenceId', o.id,
+    'familyId', o.family_id,
+    'childId', o.child_id,
+    'sourceType', o.source_type,
+    'templateId', o.template_id,
+    'choiceGroupId', o.choice_group_id,
+    'localDate', o.local_date,
+    'title', o.title,
+    'scheduledTime', o.scheduled_time,
+    'pointsBase', o.points_base,
+    'pointsGranted', o.points_granted,
+    'status', o.status,
+    'waitReason', o.wait_reason,
+    'round', o.round,
+    'stepOrderMode', o.step_order_mode,
+    'requiresConfirmation', o.requires_confirmation,
+    'feedback', o.feedback,
+    'createdAt', o.created_at,
+    'updatedAt', o.updated_at,
+    'startedAt', o.started_at,
+    'submittedAt', o.submitted_at,
+    'finishedAt', o.finished_at,
+    'timer', case
+      when o.timer_limit_ms is null then null
+      else jsonb_build_object(
+        'state', o.timer_state,
+        'limitMs', o.timer_limit_ms,
+        'accumulatedMs', o.timer_accumulated_ms,
+        'startedAt', o.timer_started_at
+      )
+    end,
+    'steps', coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'stepId', s.step_id,
+            'position', s.position,
+            'kind', s.kind,
+            'autoCorrected', s.auto_corrected,
+            'attempts', s.attempts,
+            'shieldUsesRemaining', s.shield_uses_remaining,
+            'completed', s.completed,
+            'lastAnswer', s.last_answer,
+            'lastResult', s.last_result
+          )
+          order by s.position
+        )
+        from public.occurrence_steps s
+        where s.occurrence_id = o.id
+      ),
+      '[]'::jsonb
+    ),
+    'options', coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'templateId', op.template_id,
+            'position', op.position
+          )
+          order by op.position
+        )
+        from public.occurrence_options op
+        where op.occurrence_id = o.id
+      ),
+      '[]'::jsonb
+    )
+  )
+  from public.occurrences o
+  where o.id = p_occurrence_id;
+$$;
+
+comment on function private.occurrence_payload(uuid) is
+  'Projecao de retorno dos comandos; inclui resposta da propria crianca e nunca o gabarito.';
+
+revoke all on function private.occurrence_payload(uuid) from public;
+
+-- ---------------------------------------------------------------------------
+-- private.replay_command e private.store_command
+-- ---------------------------------------------------------------------------
+
+create function private.replay_command(
+  p_occurrence_id uuid,
+  p_request_id uuid,
+  p_command text,
+  p_step_id uuid
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid := app.current_profile_id();
+  v_request private.command_requests%rowtype;
+begin
+  if v_actor_id is null then
+    perform private.raise_domain_error(
+      'INVALID_ACTOR', 'ator nao tem perfil ativo'
+    );
+  end if;
+
+  select r.* into v_request
+  from private.command_requests r
+  where r.actor_id = v_actor_id
+    and r.occurrence_id = p_occurrence_id
+    and r.request_id = p_request_id;
+
+  if not found then
+    return null;
+  end if;
+
+  if v_request.command <> p_command or v_request.step_id is distinct from p_step_id then
+    perform private.raise_domain_error(
+      'INVALID_ID', 'request_id ja usado em outro comando ou etapa'
+    );
+  end if;
+
+  return v_request.response;
+end;
+$$;
+
+comment on function private.replay_command(uuid, uuid, text, uuid) is
+  'Devolve a resposta anterior do mesmo request_id ou null; recusa uso cruzado.';
+
+revoke all on function private.replay_command(uuid, uuid, text, uuid) from public;
+
+create function private.store_command(
+  p_occurrence_id uuid,
+  p_request_id uuid,
+  p_command text,
+  p_step_id uuid,
+  p_response jsonb
+)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid := app.current_profile_id();
+begin
+  if v_actor_id is null then
+    perform private.raise_domain_error(
+      'INVALID_ACTOR', 'ator nao tem perfil ativo'
+    );
+  end if;
+
+  insert into private.command_requests (
+    actor_id, occurrence_id, request_id, command, step_id, response
+  )
+  values (
+    v_actor_id, p_occurrence_id, p_request_id, p_command, p_step_id, p_response
+  );
+exception
+  when unique_violation then
+    perform private.raise_domain_error(
+      'INVALID_ID', 'request_id ja registrado para esta ocorrencia'
+    );
+end;
+$$;
+
+comment on function private.store_command(uuid, uuid, text, uuid, jsonb) is
+  'Grava a resposta do comando para replay; a chave unica e a trava final.';
+
+revoke all on function private.store_command(uuid, uuid, text, uuid, jsonb) from public;
+
+-- ---------------------------------------------------------------------------
+-- private.award_child_base e private.award_parent_approve
+-- ---------------------------------------------------------------------------
+
+create function private.award_child_base(p_occurrence_id uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_actor_id uuid := app.current_profile_id();
+begin
+  select o.* into v_occurrence
+  from public.occurrences o
+  where o.id = p_occurrence_id;
+
+  if not found then
+    perform private.raise_domain_error(
+      'OCCURRENCE_NOT_FOUND', 'ocorrencia nao encontrada'
+    );
+  end if;
+
+  if v_occurrence.points_base <= 0 then
+    return;
+  end if;
+
+  insert into public.point_ledger (
+    family_id, child_id, occurrence_id, kind, amount, entry_key, created_by
+  )
+  values (
+    v_occurrence.family_id,
+    v_occurrence.child_id,
+    v_occurrence.id,
+    'child_base',
+    v_occurrence.points_base,
+    'child_base:' || v_occurrence.id::text,
+    v_actor_id
+  )
+  on conflict on constraint point_ledger_entry_key_key do nothing;
+end;
+$$;
+
+comment on function private.award_child_base(uuid) is
+  'Credita points_base a crianca uma unica vez por ocorrencia.';
+
+revoke all on function private.award_child_base(uuid) from public;
+
+create function private.award_parent_approve(p_occurrence_id uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_responsible_id uuid;
+  v_actor_id uuid := app.current_profile_id();
+  v_points integer;
+begin
+  select o.* into v_occurrence
+  from public.occurrences o
+  where o.id = p_occurrence_id;
+
+  if not found then
+    perform private.raise_domain_error(
+      'OCCURRENCE_NOT_FOUND', 'ocorrencia nao encontrada'
+    );
+  end if;
+
+  if v_occurrence.points_base <= 0 or v_occurrence.template_id is null then
+    return;
+  end if;
+
+  select t.responsible_id into v_responsible_id
+  from public.task_templates t
+  where t.id = v_occurrence.template_id;
+
+  if not found then
+    perform private.raise_domain_error(
+      'TASK_NOT_FOUND', 'tarefa da ocorrencia nao encontrada'
+    );
+  end if;
+
+  v_points := greatest(1, floor(v_occurrence.points_base * 0.5)::integer);
+
+  insert into public.point_ledger (
+    family_id, profile_id, occurrence_id, kind, amount, entry_key, created_by
+  )
+  values (
+    v_occurrence.family_id,
+    v_responsible_id,
+    v_occurrence.id,
+    'parent_approve',
+    v_points,
+    'parent_approve:' || v_occurrence.id::text,
+    v_actor_id
+  )
+  on conflict on constraint point_ledger_entry_key_key do nothing;
+end;
+$$;
+
+comment on function private.award_parent_approve(uuid) is
+  'Credita 50% do base ao responsavel, minimo 1, uma unica vez por ocorrencia aprovada.';
+
+revoke all on function private.award_parent_approve(uuid) from public;
