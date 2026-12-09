@@ -1028,3 +1028,95 @@ revoke all on function public.choose_option(uuid, uuid)
   from public, anon, authenticated;
 grant execute on function public.choose_option(uuid, uuid)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.reorder_steps
+-- ---------------------------------------------------------------------------
+
+create function public.reorder_steps(
+  p_occurrence_id uuid,
+  p_step_order uuid[]
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_current uuid[];
+  v_count integer;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status not in ('pendente', 'emAndamento') then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'a ordem so muda antes do envio'
+    );
+  end if;
+
+  if v_occurrence.step_order_mode <> 'child' then
+    perform private.raise_domain_error(
+      'INVALID_STEP_ORDER', 'esta tarefa tem ordem fixa definida pelo responsavel'
+    );
+  end if;
+
+  select array_agg(s.step_id order by s.position), count(*)
+  into v_current, v_count
+  from public.occurrence_steps s
+  where s.occurrence_id = p_occurrence_id;
+
+  if p_step_order is null
+    or cardinality(p_step_order) <> v_count
+    or array_position(p_step_order, null) is not null
+    or (
+      select count(distinct x)
+      from unnest(p_step_order) as x
+    ) <> v_count
+    or (
+      select count(*)
+      from public.occurrence_steps s
+      where s.occurrence_id = p_occurrence_id
+        and s.step_id = any (p_step_order)
+    ) <> v_count
+  then
+    perform private.raise_domain_error(
+      'INVALID_STEP_ORDER', 'a nova ordem precisa conter cada etapa exatamente uma vez'
+    );
+  end if;
+
+  if v_current = p_step_order then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  update public.occurrence_steps
+  set position = position + 1000
+  where occurrence_id = p_occurrence_id;
+
+  for v_index in 1..v_count loop
+    update public.occurrence_steps
+    set position = v_index
+    where occurrence_id = p_occurrence_id
+      and step_id = p_step_order[v_index];
+  end loop;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'StepsReordered', app.current_profile_id()
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.reorder_steps(uuid, uuid[]) is
+  'Reordena as etapas da crianca em duas fases; a ordem ja aplicada devolve o estado sem evento.';
+
+revoke all on function public.reorder_steps(uuid, uuid[])
+  from public, anon, authenticated;
+grant execute on function public.reorder_steps(uuid, uuid[])
+  to authenticated;
