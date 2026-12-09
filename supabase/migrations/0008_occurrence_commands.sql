@@ -158,7 +158,10 @@ as $$
     'familyId', o.family_id,
     'childId', o.child_id,
     'sourceType', o.source_type,
-    'templateId', o.template_id,
+    'templateId', coalesce(
+      o.template_id,
+      (select v.template_id from public.task_versions v where v.id = o.version_id)
+    ),
     'choiceGroupId', o.choice_group_id,
     'localDate', o.local_date,
     'title', o.title,
@@ -381,6 +384,7 @@ set search_path = ''
 as $$
 declare
   v_occurrence public.occurrences%rowtype;
+  v_template_id uuid;
   v_responsible_id uuid;
   v_actor_id uuid := app.current_profile_id();
   v_points integer;
@@ -395,13 +399,22 @@ begin
     );
   end if;
 
-  if v_occurrence.points_base <= 0 or v_occurrence.template_id is null then
+  v_template_id := coalesce(
+    v_occurrence.template_id,
+    (
+      select v.template_id
+      from public.task_versions v
+      where v.id = v_occurrence.version_id
+    )
+  );
+
+  if v_occurrence.points_base <= 0 or v_template_id is null then
     return;
   end if;
 
   select t.responsible_id into v_responsible_id
   from public.task_templates t
-  where t.id = v_occurrence.template_id;
+  where t.id = v_template_id;
 
   if not found then
     perform private.raise_domain_error(
@@ -496,7 +509,7 @@ begin
   end if;
 
   if v_occurrence.source_type = 'choice_group'
-    and v_occurrence.template_id is null
+    and v_occurrence.version_id is null
   then
     perform private.raise_domain_error(
       'INVALID_TRANSITION', 'escolha uma opcao antes de comecar'
@@ -913,6 +926,7 @@ as $$
 declare
   v_occurrence public.occurrences%rowtype;
   v_version public.task_versions%rowtype;
+  v_chosen_template_id uuid;
 begin
   v_occurrence := private.lock_child_occurrence(p_occurrence_id);
 
@@ -934,8 +948,12 @@ begin
     );
   end if;
 
-  if v_occurrence.template_id is not null then
-    if v_occurrence.template_id = p_template_id then
+  if v_occurrence.version_id is not null then
+    select v.template_id into v_chosen_template_id
+    from public.task_versions v
+    where v.id = v_occurrence.version_id;
+
+    if v_chosen_template_id = p_template_id then
       return private.occurrence_payload(p_occurrence_id);
     end if;
 
@@ -968,8 +986,7 @@ begin
   end if;
 
   update public.occurrences
-  set template_id = p_template_id,
-      version_id = v_version.id,
+  set version_id = v_version.id,
       title = v_version.title,
       scheduled_time = v_version.scheduled_time,
       points_base = v_version.points_base,
