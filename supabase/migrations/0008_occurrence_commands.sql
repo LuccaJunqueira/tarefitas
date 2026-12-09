@@ -1375,3 +1375,109 @@ revoke all on function public.submit_occurrence(uuid)
   from public, anon, authenticated;
 grant execute on function public.submit_occurrence(uuid)
   to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.request_help e public.request_more_time
+-- ---------------------------------------------------------------------------
+
+create function public.request_help(p_occurrence_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status = 'aguardandoResponsavel'
+    and v_occurrence.wait_reason = 'pedidoDeAjuda'
+  then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  if v_occurrence.status not in ('pendente', 'emAndamento') then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'pedido de ajuda so antes de terminar'
+    );
+  end if;
+
+  perform private.pause_timer_if_running(p_occurrence_id);
+
+  update public.occurrences
+  set status = 'aguardandoResponsavel',
+      wait_reason = 'pedidoDeAjuda'
+  where id = p_occurrence_id;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'HelpRequested', app.current_profile_id()
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.request_help(uuid) is
+  'Pede ajuda ao responsavel e pausa o timer; repetir o pedido devolve o estado sem evento.';
+
+revoke all on function public.request_help(uuid)
+  from public, anon, authenticated;
+grant execute on function public.request_help(uuid)
+  to authenticated;
+
+create function public.request_more_time(p_occurrence_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status = 'aguardandoResponsavel'
+    and v_occurrence.wait_reason = 'pedidoDeTempo'
+  then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  if v_occurrence.status not in ('pendente', 'emAndamento') then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'pedido de tempo so antes de terminar'
+    );
+  end if;
+
+  perform private.pause_timer_if_running(p_occurrence_id);
+
+  update public.occurrences
+  set status = 'aguardandoResponsavel',
+      wait_reason = 'pedidoDeTempo'
+  where id = p_occurrence_id;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'MoreTimeRequested', app.current_profile_id()
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.request_more_time(uuid) is
+  'Pede mais tempo ao responsavel e pausa o timer; repetir o pedido devolve o estado sem evento.';
+
+revoke all on function public.request_more_time(uuid)
+  from public, anon, authenticated;
+grant execute on function public.request_more_time(uuid)
+  to authenticated;
