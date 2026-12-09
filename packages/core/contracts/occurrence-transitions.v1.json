@@ -1,6 +1,12 @@
 {
   "version": 1,
   "description": "Contrato de transicoes e regras da ocorrencia. Cada `id` e estavel e sera pareado manualmente na Etapa 3.",
+  "sqlCoverage": {
+    "values": ["mandatory", "retry", "n/a"],
+    "default": "mandatory",
+    "script": "scripts/check-contract-coverage.mjs",
+    "scriptCreatedIn": "B8"
+  },
   "cases": [
     {
       "id": "transicao/comecar/pendente-crianca",
@@ -64,6 +70,8 @@
     },
     {
       "id": "transicao/escudo/com-estoque",
+      "sql": "n/a",
+      "sqlNote": "Sem estoque de escudo ate a Etapa 8; o SQL prova so o uso gratis por etapa.",
       "given": { "fixture": "waitingWrong", "actor": "child" },
       "when": { "type": "UseShield", "stockAvailable": true },
       "then": { "ok": true, "status": "emAndamento" }
@@ -100,6 +108,8 @@
     },
     {
       "id": "transicao/timer/pausar",
+      "sql": "retry",
+      "sqlNote": "Pausar ja pausado e no-op no SQL (camada de retry); o dominio continua devolvendo TIMER_NOT_RUNNING.",
       "given": { "fixture": "running", "actor": "child" },
       "when": { "type": "PauseTimer", "reason": "appExit" },
       "then": { "ok": true, "status": "emAndamento", "timerState": "paused" }
@@ -112,6 +122,8 @@
     },
     {
       "id": "transicao/timer/retomar",
+      "sql": "retry",
+      "sqlNote": "Retomar ja rodando e no-op no SQL (camada de retry); o dominio continua devolvendo TIMER_NOT_PAUSED.",
       "given": { "fixture": "paused", "actor": "child" },
       "when": { "type": "ResumeTimer" },
       "then": { "ok": true, "status": "emAndamento", "timerState": "running" }
@@ -288,6 +300,8 @@
     },
     {
       "id": "recorrencia/semanal",
+      "sql": "n/a",
+      "sqlNote": "O banco nao gera datas; confere pertencimento, provado pelos 18 vetores de app.recurrence_matches.",
       "kind": "recurrence",
       "recurrence": { "kind": "weekly", "days": ["mon", "wed"] },
       "startsOn": "2026-03-02",
@@ -297,6 +311,8 @@
     },
     {
       "id": "recorrencia/a-cada-15",
+      "sql": "n/a",
+      "sqlNote": "O banco nao gera datas; confere pertencimento, provado pelos 18 vetores de app.recurrence_matches.",
       "kind": "recurrence",
       "recurrence": { "kind": "everyNDays", "days": 15 },
       "startsOn": "2026-03-02",

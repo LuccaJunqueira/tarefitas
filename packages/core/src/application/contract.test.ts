@@ -83,7 +83,14 @@ type FixtureName =
 
 type ActorName = 'parent' | 'child' | 'otherParent' | 'otherChild';
 
-type ContractCase = {
+type SqlCoverage = 'mandatory' | 'retry' | 'n/a';
+
+type SqlMarker = {
+  readonly sql?: SqlCoverage;
+  readonly sqlNote?: string;
+};
+
+type ContractCase = SqlMarker & {
   readonly id: string;
   readonly given: { readonly fixture: FixtureName; readonly actor: ActorName };
   readonly when: {
@@ -115,7 +122,7 @@ type ContractCase = {
   };
 };
 
-type Rule = {
+type Rule = SqlMarker & {
   readonly id: string;
   readonly kind: string;
   readonly action?: ParentPointAction;
@@ -143,6 +150,13 @@ type Rule = {
 
 type Contract = {
   readonly version: number;
+  /** Metadado da divida: o script de cobertura so nasce no B8. Leitores do contrato devem ignorar. */
+  readonly sqlCoverage?: {
+    readonly values: readonly string[];
+    readonly default: string;
+    readonly script: string;
+    readonly scriptCreatedIn: string;
+  };
   readonly cases: readonly ContractCase[];
   readonly rules: readonly Rule[];
 };
@@ -153,6 +167,20 @@ const contract = JSON.parse(
     'utf8',
   ),
 ) as Contract;
+
+function sqlCoverageOf(item: SqlMarker): SqlCoverage {
+  const mode = item.sql ?? 'mandatory';
+
+  if (mode !== 'mandatory' && mode !== 'retry' && mode !== 'n/a') {
+    throw new Error(`Marcador sql invalido: ${String(item.sql)}`);
+  }
+
+  if (mode !== 'mandatory' && (item.sqlNote ?? '').trim() === '') {
+    throw new Error(`Marcador sql ${mode} sem justificativa`);
+  }
+
+  return mode;
+}
 
 const timerFixture = (state: 'running' | 'paused') => {
   const timer = createTimer(durationMs(60_000));
@@ -496,6 +524,51 @@ describe('contrato occurrence-transitions.v1.json', () => {
     expect(contract.version).toBe(1);
     const ids = [...contract.cases, ...contract.rules].map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('marcadores sql usam vocabulario fechado e exigem justificativa', () => {
+    expect(sqlCoverageOf({})).toBe('mandatory');
+    expect(sqlCoverageOf({ sql: 'mandatory' })).toBe('mandatory');
+    expect(sqlCoverageOf({ sql: 'retry', sqlNote: 'x' })).toBe('retry');
+    expect(sqlCoverageOf({ sql: 'n/a', sqlNote: 'x' })).toBe('n/a');
+    expect(() => sqlCoverageOf({ sql: 'mandatroy' } as unknown as SqlMarker)).toThrow(
+      /invalido/,
+    );
+    expect(() => sqlCoverageOf({ sql: 'retry' })).toThrow(/justificativa/);
+    expect(() => sqlCoverageOf({ sql: 'n/a', sqlNote: '  ' })).toThrow(/justificativa/);
+  });
+
+  it('conta casos e regras por marcador sql', () => {
+    const count = (items: readonly SqlMarker[]): Record<SqlCoverage, number> => {
+      const result: Record<SqlCoverage, number> = { mandatory: 0, retry: 0, 'n/a': 0 };
+
+      for (const item of items) {
+        const mode = sqlCoverageOf(item);
+        result[mode] += 1;
+      }
+
+      return result;
+    };
+
+    const cases = count(contract.cases);
+
+    expect(contract.cases).toHaveLength(40);
+    expect(cases).toEqual({ mandatory: 37, retry: 2, 'n/a': 1 });
+    expect(cases.mandatory + cases.retry).toBe(39);
+    expect(contract.rules).toHaveLength(14);
+    expect(count(contract.rules)).toEqual({ mandatory: 12, retry: 0, 'n/a': 2 });
+  });
+
+  it('marca os ids que dependem de comportamento SQL', () => {
+    const markers = new Map(
+      [...contract.cases, ...contract.rules].map((item) => [item.id, item.sql] as const),
+    );
+
+    expect(markers.get('transicao/timer/pausar')).toBe('retry');
+    expect(markers.get('transicao/timer/retomar')).toBe('retry');
+    expect(markers.get('transicao/escudo/com-estoque')).toBe('n/a');
+    expect(markers.get('recorrencia/semanal')).toBe('n/a');
+    expect(markers.get('recorrencia/a-cada-15')).toBe('n/a');
   });
 
   it.each(contract.cases.map((item) => [item.id, item] as const))(
