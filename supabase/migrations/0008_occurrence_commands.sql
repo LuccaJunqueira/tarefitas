@@ -531,3 +531,172 @@ comment on function public.start_occurrence(uuid) is
 
 revoke all on function public.start_occurrence(uuid) from public, anon, authenticated;
 grant execute on function public.start_occurrence(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- public.answer_step
+-- ---------------------------------------------------------------------------
+
+create function public.answer_step(
+  p_occurrence_id uuid,
+  p_step_id uuid,
+  p_answer text,
+  p_request_id uuid
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_step public.occurrence_steps%rowtype;
+  v_answer text := coalesce(p_answer, '');
+  v_trimmed text := btrim(coalesce(p_answer, ''), E' \t\n\r\f\v');
+  v_correct boolean := false;
+  v_replay jsonb;
+  v_response jsonb;
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if p_request_id is null then
+    perform private.raise_domain_error(
+      'INVALID_ID', 'request_id obrigatorio para responder'
+    );
+  end if;
+
+  v_replay := private.replay_command(
+    p_occurrence_id, p_request_id, 'answer_step', p_step_id
+  );
+
+  if v_replay is not null then
+    return v_replay;
+  end if;
+
+  if v_occurrence.status <> 'emAndamento' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'responder exige uma ocorrencia em andamento'
+    );
+  end if;
+
+  select s.* into v_step
+  from public.occurrence_steps s
+  where s.occurrence_id = p_occurrence_id
+    and s.step_id = p_step_id;
+
+  if not found then
+    perform private.raise_domain_error(
+      'STEP_NOT_FOUND', 'etapa nao encontrada nesta ocorrencia'
+    );
+  end if;
+
+  if v_step.completed then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'esta etapa ja foi concluida'
+    );
+  end if;
+
+  if v_step.kind = 'quiz' and v_step.auto_corrected then
+    select app.answers_match(k.correct_answer, v_answer)
+    into v_correct
+    from private.step_answer_keys k
+    where k.step_id = p_step_id;
+
+    v_correct := coalesce(v_correct, false);
+  end if;
+
+  if v_step.kind <> 'quiz' or not v_step.auto_corrected then
+    update public.occurrence_steps
+    set attempts = attempts + 1,
+        completed = true,
+        last_answer = case
+          when v_trimmed <> '' then v_answer else last_answer
+        end
+    where occurrence_id = p_occurrence_id
+      and step_id = p_step_id;
+
+    insert into public.occurrence_events (
+      family_id, child_id, occurrence_id, type, actor_id, step_id, detail
+    )
+    values (
+      v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+      'StepAnswered', app.current_profile_id(), p_step_id, 'completed'
+    );
+  elsif v_correct then
+    update public.occurrence_steps
+    set attempts = attempts + 1,
+        completed = true,
+        last_answer = v_answer,
+        last_result = 'correct'
+    where occurrence_id = p_occurrence_id
+      and step_id = p_step_id;
+
+    insert into public.occurrence_events (
+      family_id, child_id, occurrence_id, type, actor_id, step_id, detail
+    )
+    values (
+      v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+      'StepAnswered', app.current_profile_id(), p_step_id, 'correct'
+    );
+  elsif v_step.shield_uses_remaining > 0 then
+    update public.occurrence_steps
+    set attempts = attempts + 1,
+        shield_uses_remaining = shield_uses_remaining - 1,
+        last_answer = v_answer,
+        last_result = 'wrong'
+    where occurrence_id = p_occurrence_id
+      and step_id = p_step_id;
+
+    insert into public.occurrence_events (
+      family_id, child_id, occurrence_id, type, actor_id, step_id, detail
+    )
+    values
+      (
+        v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+        'StepAnswered', app.current_profile_id(), p_step_id, 'wrong'
+      ),
+      (
+        v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+        'ShieldUsed', app.current_profile_id(), p_step_id, 'step'
+      );
+  else
+    update public.occurrence_steps
+    set attempts = attempts + 1,
+        last_answer = v_answer,
+        last_result = 'wrong'
+    where occurrence_id = p_occurrence_id
+      and step_id = p_step_id;
+
+    perform private.pause_timer_if_running(p_occurrence_id);
+
+    update public.occurrences
+    set status = 'aguardandoResponsavel',
+        wait_reason = 'respostaIncorreta'
+    where id = p_occurrence_id;
+
+    insert into public.occurrence_events (
+      family_id, child_id, occurrence_id, type, actor_id, step_id, detail
+    )
+    values (
+      v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+      'StepAnswered', app.current_profile_id(), p_step_id, 'wrong'
+    );
+  end if;
+
+  v_response := private.occurrence_payload(p_occurrence_id);
+
+  perform private.store_command(
+    p_occurrence_id, p_request_id, 'answer_step', p_step_id, v_response
+  );
+
+  return v_response;
+end;
+$$;
+
+comment on function public.answer_step(uuid, uuid, text, uuid) is
+  'Corrige e grava a resposta da crianca; replay por request_id e nunca devolve o gabarito.';
+
+revoke all on function public.answer_step(uuid, uuid, text, uuid)
+  from public, anon, authenticated;
+grant execute on function public.answer_step(uuid, uuid, text, uuid)
+  to authenticated;
