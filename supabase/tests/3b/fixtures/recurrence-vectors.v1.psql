@@ -1,0 +1,40 @@
+-- Arquivo gerado por scripts/generate-recurrence-fixture.mjs.
+-- Fonte: packages/core/contracts/recurrence-vectors.v1.json.
+-- Nao editar a mao: rode o script para regenerar.
+
+create temporary table if not exists recurrence_vectors (
+  id text primary key,
+  kind text not null,
+  due_date date,
+  weekdays text[],
+  interval_days integer,
+  starts_on date not null,
+  from_date date not null,
+  to_date date not null,
+  expected date[] not null
+) on commit drop;
+
+delete from recurrence_vectors;
+
+insert into recurrence_vectors (
+  id, kind, due_date, weekdays, interval_days, starts_on, from_date,
+  to_date, expected
+) values
+  ('unica/dentro', 'single', '2026-12-10'::date, null, null, '2026-12-01'::date, '2026-12-05'::date, '2026-12-18'::date, array['2026-12-10'::date]),
+  ('unica/fora-da-janela', 'single', '2026-11-30'::date, null, null, '2026-11-01'::date, '2026-12-05'::date, '2026-12-18'::date, '{}'::date[]),
+  ('unica/antes-do-inicio', 'single', '2026-11-20'::date, null, null, '2026-12-01'::date, '2026-11-01'::date, '2026-12-31'::date, '{}'::date[]),
+  ('unica/inicio-igual-a-data', 'single', '2026-12-05'::date, null, null, '2026-12-05'::date, '2026-12-05'::date, '2026-12-05'::date, array['2026-12-05'::date]),
+  ('semanal/segunda', 'weekly', null, array['mon']::text[], null, '2026-12-07'::date, '2026-12-07'::date, '2026-12-20'::date, array['2026-12-07'::date, '2026-12-14'::date]),
+  ('semanal/dois-dias', 'weekly', null, array['mon', 'wed']::text[], null, '2026-12-07'::date, '2026-12-08'::date, '2026-12-20'::date, array['2026-12-09'::date, '2026-12-14'::date, '2026-12-16'::date]),
+  ('semanal/antes-do-inicio', 'weekly', null, array['mon']::text[], null, '2026-12-14'::date, '2026-12-07'::date, '2026-12-20'::date, array['2026-12-14'::date]),
+  ('semanal/virada-de-ano', 'weekly', null, array['mon']::text[], null, '2026-12-28'::date, '2026-12-28'::date, '2027-01-10'::date, array['2026-12-28'::date, '2027-01-04'::date]),
+  ('semanal/todos-os-dias', 'weekly', null, array['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']::text[], null, '2026-12-01'::date, '2026-12-01'::date, '2026-12-07'::date, array['2026-12-01'::date, '2026-12-02'::date, '2026-12-03'::date, '2026-12-04'::date, '2026-12-05'::date, '2026-12-06'::date, '2026-12-07'::date]),
+  ('semanal/domingo', 'weekly', null, array['sun']::text[], null, '2026-12-06'::date, '2026-12-06'::date, '2026-12-13'::date, array['2026-12-06'::date, '2026-12-13'::date]),
+  ('intervalo/15-dias', 'every_n_days', null, null, 15, '2026-12-05'::date, '2026-12-05'::date, '2027-01-05'::date, array['2026-12-05'::date, '2026-12-20'::date, '2027-01-04'::date]),
+  ('intervalo/30-dias', 'every_n_days', null, null, 30, '2026-12-05'::date, '2026-12-06'::date, '2027-01-10'::date, array['2027-01-04'::date]),
+  ('intervalo/nao-antes-do-inicio', 'every_n_days', null, null, 15, '2026-12-20'::date, '2026-12-01'::date, '2027-01-05'::date, array['2026-12-20'::date, '2027-01-04'::date]),
+  ('intervalo/15-dias-virada', 'every_n_days', null, null, 15, '2026-12-25'::date, '2026-12-25'::date, '2027-01-25'::date, array['2026-12-25'::date, '2027-01-09'::date, '2027-01-24'::date]),
+  ('janela/invertida', 'weekly', null, array['mon']::text[], null, '2026-12-01'::date, '2026-12-10'::date, '2026-12-09'::date, '{}'::date[]),
+  ('janela/mesmo-dia', 'weekly', null, array['mon']::text[], null, '2026-12-01'::date, '2026-12-07'::date, '2026-12-07'::date, array['2026-12-07'::date]),
+  ('bissexto/unica', 'single', '2028-02-29'::date, null, null, '2028-02-01'::date, '2028-02-20'::date, '2028-03-05'::date, array['2028-02-29'::date]),
+  ('bissexto/intervalo', 'every_n_days', null, null, 30, '2028-01-30'::date, '2028-02-01'::date, '2028-03-10'::date, array['2028-02-29'::date]);
