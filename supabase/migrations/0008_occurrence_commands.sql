@@ -431,3 +431,103 @@ comment on function private.award_parent_approve(uuid) is
   'Credita 50% do base ao responsavel, minimo 1, uma unica vez por ocorrencia aprovada.';
 
 revoke all on function private.award_parent_approve(uuid) from public;
+
+-- ---------------------------------------------------------------------------
+-- private.pause_timer_if_running
+-- ---------------------------------------------------------------------------
+
+create function private.pause_timer_if_running(p_occurrence_id uuid)
+returns void
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  update public.occurrences
+  set timer_state = 'paused',
+      timer_accumulated_ms = timer_accumulated_ms
+        + greatest(
+          0,
+          floor(
+            extract(epoch from (now() - timer_started_at)) * 1000
+          )::integer
+        ),
+      timer_started_at = null
+  where id = p_occurrence_id
+    and timer_state = 'running';
+$$;
+
+comment on function private.pause_timer_if_running(uuid) is
+  'Pausa o timer em execucao somando o tempo decorrido; nao mexe em ocorrencia sem timer.';
+
+revoke all on function private.pause_timer_if_running(uuid) from public;
+
+-- ---------------------------------------------------------------------------
+-- public.start_occurrence
+-- ---------------------------------------------------------------------------
+
+create function public.start_occurrence(p_occurrence_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_occurrence public.occurrences%rowtype;
+  v_now timestamptz := now();
+begin
+  v_occurrence := private.lock_child_occurrence(p_occurrence_id);
+
+  if v_occurrence.status in ('aprovada', 'cancelada') then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'esta ocorrencia ja terminou'
+    );
+  end if;
+
+  if v_occurrence.status = 'emAndamento' then
+    return private.occurrence_payload(p_occurrence_id);
+  end if;
+
+  if v_occurrence.status <> 'pendente' then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'so e possivel comecar uma ocorrencia pendente'
+    );
+  end if;
+
+  if v_occurrence.source_type = 'choice_group'
+    and v_occurrence.template_id is null
+  then
+    perform private.raise_domain_error(
+      'INVALID_TRANSITION', 'escolha uma opcao antes de comecar'
+    );
+  end if;
+
+  update public.occurrences
+  set status = 'emAndamento',
+      started_at = v_now,
+      timer_state = case
+        when timer_state = 'notStarted' then 'running' else timer_state
+      end,
+      timer_started_at = case
+        when timer_state = 'notStarted' then v_now else timer_started_at
+      end
+  where id = p_occurrence_id;
+
+  insert into public.occurrence_events (
+    family_id, child_id, occurrence_id, type, actor_id
+  )
+  values (
+    v_occurrence.family_id, v_occurrence.child_id, p_occurrence_id,
+    'OccurrenceStarted', app.current_profile_id()
+  );
+
+  return private.occurrence_payload(p_occurrence_id);
+end;
+$$;
+
+comment on function public.start_occurrence(uuid) is
+  'Inicia a ocorrencia da crianca; repetir em emAndamento devolve o estado sem evento.';
+
+revoke all on function public.start_occurrence(uuid) from public, anon, authenticated;
+grant execute on function public.start_occurrence(uuid) to authenticated;

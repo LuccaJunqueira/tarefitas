@@ -59,10 +59,10 @@ select is_empty(
     where proname not in (
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit'
+      'create_choice_group', 'get_task_edit', 'start_occurrence'
     )
   $$,
-  'public nao tem funcao fora das oito conhecidas'
+  'public nao tem funcao fora das nove conhecidas'
 );
 
 select is_empty(
@@ -71,13 +71,13 @@ select is_empty(
     from unnest(array[
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit'
+      'create_choice_group', 'get_task_edit', 'start_occurrence'
     ]) as t
     where not exists (
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as oito funcoes conhecidas existem em public'
+  'as nove funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -91,7 +91,7 @@ select is_empty(
 );
 
 -- ---------------------------------------------------------------------------
--- authenticated: executa exatamente as oito
+-- authenticated: executa exatamente as nove
 -- ---------------------------------------------------------------------------
 
 select is_empty(
@@ -102,7 +102,7 @@ select is_empty(
       and f.proname not in (
         'health', 'apply_generation_plan', 'delete_untouched',
         'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit'
+        'create_choice_group', 'get_task_edit', 'start_occurrence'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
@@ -114,7 +114,7 @@ select is_empty(
     from unnest(array[
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit'
+        'create_choice_group', 'get_task_edit', 'start_occurrence'
     ]) as t
     where not exists (
       select 1
@@ -123,7 +123,7 @@ select is_empty(
         and has_function_privilege('authenticated', f.oid, 'EXECUTE')
     )
   $$,
-  'authenticated executa as oito funcoes de public'
+  'authenticated executa as nove funcoes de public'
 );
 
 -- ---------------------------------------------------------------------------
@@ -178,14 +178,14 @@ select is_empty(
     where f.proname in (
       'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit'
+      'create_choice_group', 'get_task_edit', 'start_occurrence'
     )
       and (
         not f.prosecdef
         or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
       )
   $$,
-  'as sete funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
+  'as oito funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
 );
 
 select ok(
