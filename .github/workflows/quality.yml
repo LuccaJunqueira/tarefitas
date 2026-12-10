@@ -58,3 +58,44 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+  database:
+    name: pgTAP (Supabase local, sem secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        # actions/checkout@v4 — SHA 11d5960a326750d5838078e36cf38b85af677262 verificado em 01/12/2026
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Setup Node
+        # actions/setup-node@v4 — SHA 49933ea5288caeca8642d1e84afbd3f7d6820020 verificado em 01/12/2026
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Start Postgres
+        # Só o banco basta para pgTAP; a saída fica em arquivo para não expor
+        # as chaves locais de demonstração no log quando a subida funciona.
+        run: |
+          npx --no-install supabase start \
+            --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            > /tmp/supabase-start.log 2>&1 || { cat /tmp/supabase-start.log; exit 1; }
+
+      - name: Reset
+        run: npx --no-install supabase db reset --yes --no-seed
+
+      - name: pgTAP
+        run: npx --no-install supabase test db
+
+      - name: Lint
+        run: npx --no-install supabase db lint --fail-on error
+
+      - name: Stop
+        if: always()
+        continue-on-error: true
+        run: npx --no-install supabase stop --no-backup
