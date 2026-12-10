@@ -10,7 +10,7 @@
 -- crianca errada, familia errada e responsavel recusado.
 
 begin;
-select plan(141);
+select plan(143);
 
 create function test_cmd_today() returns date
 language sql stable as $$
@@ -480,13 +480,13 @@ set local role authenticated;
 select throws_ok(
   $$select public.start_occurrence('f1000000-3333-4000-8000-000000000020')$$,
   'P0001', 'INVALID_TRANSITION',
-  'start antes de escolher a opcao do grupo e recusado'
+  'transicao/comecar/grupo-sem-escolha: start antes de escolher a opcao do grupo e recusado'
 );
 
 select is(
   public.start_occurrence('f1000000-3333-4000-8000-000000000001') ->> 'status',
   'emAndamento',
-  'start inicia a ocorrencia pendente'
+  'transicao/comecar/pendente-crianca: start inicia a ocorrencia pendente'
 );
 
 select is(
@@ -505,7 +505,7 @@ select is(
 select throws_ok(
   $$select public.start_occurrence('f1000000-3333-4000-8000-000000000022')$$,
   'P0001', 'INVALID_TRANSITION',
-  'start em ocorrencia aprovada e recusado'
+  'transicao/comecar/aprovada-terminal: start em ocorrencia aprovada e recusado'
 );
 
 set constraints all immediate;
@@ -555,7 +555,7 @@ select is(
     'a0000000-3333-4000-8000-000000000002'
   ) -> 'steps' -> 0 ->> 'lastResult',
   'correct',
-  'answer_step corrige o quiz no servidor'
+  'transicao/responder/certa: answer_step corrige o quiz no servidor'
 );
 
 select is(
@@ -588,7 +588,7 @@ select is(
     'a0000000-3333-4000-8000-000000000003'
   ) -> 'steps' -> 0 ->> 'shieldUsesRemaining',
   '0',
-  'resposta errada consome o escudo da etapa'
+  'transicao/responder/errada-com-escudo: resposta errada consome o escudo da etapa'
 );
 
 select is(
@@ -599,7 +599,7 @@ select is(
     'a0000000-3333-4000-8000-000000000004'
   ) ->> 'status',
   'aguardandoResponsavel',
-  'resposta errada sem escudo espera o responsavel'
+  'transicao/responder/errada-sem-escudo: resposta errada sem escudo espera o responsavel'
 );
 
 select is(
@@ -712,7 +712,7 @@ select throws_ok(
       'a0000000-3333-4000-8000-000000000011'
     )$$,
   'P0001', 'SHIELD_NOT_AVAILABLE',
-  'use_shield sem escudo restante e recusado'
+  'transicao/escudo/sem-saldo: use_shield sem escudo restante e recusado'
 );
 
 select throws_ok(
@@ -848,7 +848,7 @@ select throws_ok(
       'd1000000-3333-4000-8000-000000000002'
     )$$,
   'P0001', 'INVALID_TRANSITION',
-  'trocar a opcao ja escolhida e recusado'
+  'transicao/escolher/ja-escolhida: trocar a opcao ja escolhida e recusado'
 );
 
 select throws_ok(
@@ -857,7 +857,7 @@ select throws_ok(
       'd1000000-3333-4000-8000-000000000003'
     )$$,
   'P0001', 'INVALID_CHOICE_GROUP',
-  'opcao fora do grupo e recusada'
+  'transicao/escolher/opcao-fora-do-grupo: opcao fora do grupo e recusada'
 );
 
 select throws_ok(
@@ -872,7 +872,7 @@ select throws_ok(
 select is(
   public.start_occurrence('f1000000-3333-4000-8000-000000000018') ->> 'status',
   'emAndamento',
-  'grupo escolhido pode comecar'
+  'transicao/escolher/opcao-do-grupo: grupo escolhido pode comecar'
 );
 
 set constraints all immediate;
@@ -985,7 +985,7 @@ select is(
     ]::uuid[]
   ) -> 'steps' -> 0 ->> 'stepId',
   'd3000000-3333-4000-8000-000000000002',
-  'reorder_steps aplica a nova ordem'
+  'transicao/ordem/modo-livre: reorder_steps aplica a nova ordem'
 );
 
 select is(
@@ -1057,7 +1057,7 @@ select throws_ok(
       array['d3000000-3333-4000-8000-000000000003']::uuid[]
     )$$,
   'P0001', 'INVALID_STEP_ORDER',
-  'reorder_steps em modo fixed e recusado'
+  'transicao/ordem/modo-fixo: reorder_steps em modo fixed e recusado'
 );
 
 select throws_ok(
@@ -1106,7 +1106,7 @@ select is(
   public.pause_timer('f1000000-3333-4000-8000-000000000009', 'appExit')
     -> 'timer' ->> 'state',
   'paused',
-  'pause_timer repetido pausado e no-op'
+  'transicao/timer/pausar: pause_timer repetido pausado e no-op'
 );
 
 select throws_ok(
@@ -1121,7 +1121,7 @@ select throws_ok(
 select throws_ok(
   $$select public.pause_timer('f1000000-3333-4000-8000-000000000001', 'appExit')$$,
   'P0001', 'TIMER_NOT_RUNNING',
-  'pause_timer sem timer em execucao e recusado'
+  'transicao/timer/pausar-parado: pause_timer sem timer em execucao e recusado'
 );
 
 select throws_ok(
@@ -1141,7 +1141,7 @@ select is(
   public.resume_timer('f1000000-3333-4000-8000-000000000010')
     -> 'timer' ->> 'state',
   'running',
-  'resume_timer repetido rodando e no-op'
+  'transicao/timer/retomar: resume_timer repetido rodando e no-op'
 );
 
 select throws_ok(
@@ -1189,7 +1189,7 @@ select is(
   public.submit_occurrence('f1000000-3333-4000-8000-000000000012')
     ->> 'status',
   'aprovada',
-  'submit sem confirmacao aprova na hora'
+  'transicao/enviar/aprova-sem-confirmacao: submit sem confirmacao aprova na hora'
 );
 
 select is(
@@ -1230,7 +1230,7 @@ select is(
 select throws_ok(
   $$select public.submit_occurrence('f1000000-3333-4000-8000-000000000009')$$,
   'P0001', 'INCOMPLETE_STEPS',
-  'submit com etapa incompleta e timer nao expirado e recusado'
+  'transicao/enviar/incompleta: submit com etapa incompleta e timer nao expirado e recusado'
 );
 
 select is(
@@ -1317,7 +1317,7 @@ set local role authenticated;
 select is(
   public.request_help('f1000000-3333-4000-8000-000000000014') ->> 'status',
   'aguardandoResponsavel',
-  'request_help espera o responsavel'
+  'transicao/ajuda/pede: request_help espera o responsavel'
 );
 
 select is(
@@ -1343,7 +1343,7 @@ select is(
   public.request_more_time('f1000000-3333-4000-8000-000000000015')
     ->> 'status',
   'aguardandoResponsavel',
-  'request_more_time espera o responsavel'
+  'transicao/tempo/pede: request_more_time espera o responsavel'
 );
 
 select is(
@@ -1397,49 +1397,49 @@ set local role authenticated;
 
 select throws_ok(
   $$select public.start_occurrence('f1000000-3333-4000-8000-000000000021')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao inicia ocorrencia'
+  'P0001', 'ROLE_NOT_ALLOWED', 'transicao/comecar/papel-pai-negado: responsavel nao inicia ocorrencia'
 );
 select throws_ok(
   $$select public.answer_step('f1000000-3333-4000-8000-000000000021',
       'd3000000-3333-4000-8000-000000000001', 'x',
       'a0000000-3333-4000-8000-000000000020')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao responde etapa'
+  'P0001', 'ROLE_NOT_ALLOWED', 'transicao/responder/papel-pai-negado: responsavel nao responde etapa'
 );
 select throws_ok(
   $$select public.use_shield('f1000000-3333-4000-8000-000000000021',
       'd3000000-3333-4000-8000-000000000001',
       'a0000000-3333-4000-8000-000000000021')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao usa escudo'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao usa escudo'
 );
 select throws_ok(
   $$select public.choose_option('f1000000-3333-4000-8000-000000000019',
       'd1000000-3333-4000-8000-000000000001')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao escolhe opcao'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao escolhe opcao'
 );
 select throws_ok(
   $$select public.reorder_steps('f1000000-3333-4000-8000-000000000021',
       array['d3000000-3333-4000-8000-000000000001']::uuid[])$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao reordena etapas'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao reordena etapas'
 );
 select throws_ok(
   $$select public.pause_timer('f1000000-3333-4000-8000-000000000021', 'appExit')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao pausa timer'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao pausa timer'
 );
 select throws_ok(
   $$select public.resume_timer('f1000000-3333-4000-8000-000000000021')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao retoma timer'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao retoma timer'
 );
 select throws_ok(
   $$select public.submit_occurrence('f1000000-3333-4000-8000-000000000021')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao envia ocorrencia'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao envia ocorrencia'
 );
 select throws_ok(
   $$select public.request_help('f1000000-3333-4000-8000-000000000021')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao pede ajuda'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao pede ajuda'
 );
 select throws_ok(
   $$select public.request_more_time('f1000000-3333-4000-8000-000000000021')$$,
-  'P0001', 'INVALID_ACTOR', 'responsavel nao pede mais tempo'
+  'P0001', 'ROLE_NOT_ALLOWED', 'responsavel nao pede mais tempo'
 );
 
 select test_cmd_auth('44444444-3333-4000-8000-000000000001', 'child');
@@ -1499,7 +1499,7 @@ select test_cmd_auth('33333333-3333-4000-8000-000000000001', 'child');
 
 select throws_ok(
   $$select public.start_occurrence('f1000000-3333-4000-8000-000000000017')$$,
-  'P0001', 'OCCURRENCE_NOT_FOUND', 'outra familia nao inicia ocorrencia'
+  'P0001', 'OCCURRENCE_NOT_FOUND', 'transicao/comecar/outra-familia: outra familia nao inicia ocorrencia'
 );
 select throws_ok(
   $$select public.answer_step('f1000000-3333-4000-8000-000000000017',
@@ -1546,6 +1546,27 @@ select throws_ok(
 select throws_ok(
   $$select public.get_choice_group_options('f1000000-3333-4000-8000-000000000017')$$,
   'P0001', 'OCCURRENCE_NOT_FOUND', 'outra familia nao le opcoes'
+);
+
+select throws_ok(
+  $$select public.start_occurrence('f1000000-3333-4000-8000-0000000000ff')$$,
+  'P0001', 'OCCURRENCE_NOT_FOUND',
+  'id inexistente responde igual a ocorrencia de outra familia'
+);
+
+reset role;
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
+values
+  ('99999999-3333-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000',
+   'authenticated', 'authenticated', 'sem-perfil-cmd@example.test', '', now(), now());
+
+select test_cmd_auth('99999999-3333-4000-8000-000000000001', 'child');
+set local role authenticated;
+
+select throws_ok(
+  $$select public.start_occurrence('f1000000-3333-4000-8000-000000000021')$$,
+  'P0001', 'INVALID_ACTOR', 'autenticado sem perfil recebe INVALID_ACTOR'
 );
 
 reset role;
