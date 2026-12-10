@@ -150,7 +150,7 @@ type Rule = SqlMarker & {
 
 type Contract = {
   readonly version: number;
-  /** Metadado da divida: o script de cobertura so nasce no B8. Leitores do contrato devem ignorar. */
+  /** Metadado da divida: o script de cobertura nasce no B3. Leitores do contrato devem ignorar. */
   readonly sqlCoverage?: {
     readonly values: readonly string[];
     readonly default: string;
@@ -556,7 +556,7 @@ describe('contrato occurrence-transitions.v1.json', () => {
     expect(cases).toEqual({ mandatory: 37, retry: 2, 'n/a': 1 });
     expect(cases.mandatory + cases.retry).toBe(39);
     expect(contract.rules).toHaveLength(14);
-    expect(count(contract.rules)).toEqual({ mandatory: 12, retry: 0, 'n/a': 2 });
+    expect(count(contract.rules)).toEqual({ mandatory: 11, retry: 0, 'n/a': 3 });
   });
 
   it('marca os ids que dependem de comportamento SQL', () => {
@@ -569,6 +569,16 @@ describe('contrato occurrence-transitions.v1.json', () => {
     expect(markers.get('transicao/escudo/com-estoque')).toBe('n/a');
     expect(markers.get('recorrencia/semanal')).toBe('n/a');
     expect(markers.get('recorrencia/a-cada-15')).toBe('n/a');
+    expect(markers.get('ranking/so-base-de-aprovadas')).toBe('n/a');
+  });
+
+  it('justifica a diferenca de codigo entre dominio e SQL', () => {
+    const otherFamily = contract.cases.find(
+      (item) => item.id === 'transicao/comecar/outra-familia',
+    );
+
+    expect(otherFamily?.sqlNote).toMatch(/FAMILY_MISMATCH/);
+    expect(otherFamily?.sqlNote).toMatch(/OCCURRENCE_NOT_FOUND/);
   });
 
   it.each(contract.cases.map((item) => [item.id, item] as const))(

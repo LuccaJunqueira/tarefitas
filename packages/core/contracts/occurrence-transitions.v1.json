@@ -5,7 +5,7 @@
     "values": ["mandatory", "retry", "n/a"],
     "default": "mandatory",
     "script": "scripts/check-contract-coverage.mjs",
-    "scriptCreatedIn": "B8"
+    "scriptCreatedIn": "B3"
   },
   "cases": [
     {
@@ -34,6 +34,7 @@
     },
     {
       "id": "transicao/comecar/outra-familia",
+      "sqlNote": "O SQL responde OCCURRENCE_NOT_FOUND para nao vazar existencia entre familias; o dominio devolve FAMILY_MISMATCH.",
       "given": { "fixture": "pending", "actor": "otherParent" },
       "when": { "type": "StartOccurrence" },
       "then": { "ok": false, "code": "FAMILY_MISMATCH" }
@@ -376,6 +377,8 @@
     },
     {
       "id": "ranking/so-base-de-aprovadas",
+      "sql": "n/a",
+      "sqlNote": "Ranking por familia so na Etapa 7; a regra fica provada no dominio.",
       "kind": "ranking",
       "entries": [
         { "status": "aprovada", "pointsBase": 10, "pointsGranted": 10 },

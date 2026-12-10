@@ -580,7 +580,7 @@ select is(
    where o.template_id = '7a000000-0000-4000-8000-000000000007'
      and o.local_date = test_today_sp()),
   true,
-  'quiz com gabarito nasce auto-corrigido e com escudo'
+  'escudo/um-uso-gratis-por-etapa: quiz com gabarito nasce auto-corrigido e com escudo'
 );
 
 select is(

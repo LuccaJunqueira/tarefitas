@@ -365,7 +365,7 @@ set local role authenticated;
 select is(
   public.respond_to_help('7f100000-0000-4000-8000-000000000001', 'Vamos juntos.') ->> 'status',
   'emAndamento',
-  'respond_to_help volta a ocorrencia para emAndamento'
+  'transicao/ajuda/responder: respond_to_help volta a ocorrencia para emAndamento'
 );
 
 select is(
@@ -439,7 +439,7 @@ set local role authenticated;
 select throws_ok(
   $$select public.relaunch('7f100000-0000-4000-8000-000000000003')$$,
   'P0001', 'INVALID_STEP_SELECTION',
-  'relaunch com varias etapas exige selecao'
+  'transicao/relancar/exigida-varias-sem-selecao: relaunch com varias etapas exige selecao'
 );
 
 select throws_ok(
@@ -458,7 +458,7 @@ select throws_ok(
       array['7d300000-0000-4000-8000-000000000041']::uuid[]
     )$$,
   'P0001', 'INVALID_STEP_SELECTION',
-  'relaunch recusa etapa de outra ocorrencia'
+  'transicao/relancar/etapa-fora-da-ocorrencia: relaunch recusa etapa de outra ocorrencia'
 );
 
 select is(
@@ -549,7 +549,7 @@ select is(
 select is(
   (select feedback from public.occurrences where id = '7f100000-0000-4000-8000-000000000003'),
   null,
-  'relaunch sem recado limpa o feedback exibido'
+  'transicao/relancar/sem-recado-limpa-feedback: relaunch sem recado limpa o feedback exibido'
 );
 
 select is(
@@ -616,7 +616,7 @@ select is(
   public.grant_more_time('7f100000-0000-4000-8000-000000000006', 5000)
     -> 'timer' ->> 'limitMs',
   '65000',
-  'grant_more_time soma o tempo ao limite'
+  'transicao/tempo/concede: grant_more_time soma o tempo ao limite'
 );
 
 select is(
@@ -641,7 +641,7 @@ select throws_ok(
 select is(
   public.deny_more_time('7f100000-0000-4000-8000-000000000010') ->> 'status',
   'emAndamento',
-  'deny_more_time volta para emAndamento'
+  'transicao/tempo/nega: deny_more_time volta para emAndamento'
 );
 
 set constraints all immediate;
@@ -710,7 +710,7 @@ set local role authenticated;
 select throws_ok(
   $$select public.approve('7f100000-0000-4000-8000-000000000011')$$,
   'P0001', 'ROLE_NOT_ALLOWED',
-  'crianca nao aprova ocorrencia'
+  'transicao/aprovar/papel-crianca-negado: crianca nao aprova ocorrencia'
 );
 
 reset role;
@@ -721,7 +721,7 @@ set local role authenticated;
 select is(
   public.approve('7f100000-0000-4000-8000-000000000011') ->> 'status',
   'aprovada',
-  'approve aprova a espera exigida'
+  'transicao/aprovar/exigida: approve aprova a espera exigida'
 );
 
 select is(
@@ -759,7 +759,7 @@ select is(
    where occurrence_id = '7f100000-0000-4000-8000-000000000011'
      and kind = 'parent_approve'),
   20,
-  'approve credita metade do base ao responsavel'
+  'pontos/pai/aprovar: approve credita metade do base ao responsavel'
 );
 
 select is(
@@ -801,7 +801,7 @@ select is(
 select throws_ok(
   $$select public.approve('7f100000-0000-4000-8000-000000000013')$$,
   'P0001', 'INVALID_TRANSITION',
-  'approve recusa resposta incorreta'
+  'transicao/aprovar/resposta-incorreta-nunca: approve recusa resposta incorreta'
 );
 
 select throws_ok(
@@ -817,7 +817,7 @@ select throws_ok(
 select is(
   public.cancel('7f100000-0000-4000-8000-000000000015') ->> 'status',
   'cancelada',
-  'cancel encerra ocorrencia pendente'
+  'transicao/cancelar/pendente: cancel encerra ocorrencia pendente'
 );
 
 select is(
@@ -881,7 +881,7 @@ set local role authenticated;
 select throws_ok(
   $$select public.respond_to_help('7f100000-0000-4000-8000-000000000001')$$,
   'P0001', 'ROLE_NOT_ALLOWED',
-  'irmao nao responde ajuda da ocorrencia'
+  'transicao/ajuda/papel-crianca-negado: irmao nao responde ajuda da ocorrencia'
 );
 
 reset role;
