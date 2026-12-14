@@ -59,10 +59,11 @@ select is_empty(
     where proname not in (
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time'
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
+      'begin_child_login', 'finish_child_login', 'revoke_child_sessions'
     )
   $$,
-  'public nao tem funcao fora das vinte e cinco conhecidas'
+  'public nao tem funcao fora das vinte e oito conhecidas'
 );
 
 select is_empty(
@@ -71,13 +72,14 @@ select is_empty(
     from unnest(array[
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time'
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
+      'begin_child_login', 'finish_child_login', 'revoke_child_sessions'
     ]) as t
     where not exists (
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as vinte e cinco funcoes conhecidas existem em public'
+  'as vinte e oito funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -178,14 +180,15 @@ select is_empty(
     where f.proname in (
       'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time'
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
+      'begin_child_login', 'finish_child_login', 'revoke_child_sessions'
     )
       and (
         not f.prosecdef
         or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
       )
   $$,
-  'as vinte e quatro funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
+  'as vinte e sete funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
 );
 
 select ok(
