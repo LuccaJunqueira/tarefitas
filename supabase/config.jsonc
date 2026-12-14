@@ -449,6 +449,14 @@
     }
   },
 
+  "functions": {
+    // A crianca ainda nao tem sessao quando aceita o convite; o token 64 hex
+    // no corpo e o apikey publico substituem a verificacao de JWT da plataforma.
+    "accept-child-invite": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
