@@ -454,6 +454,10 @@
     // no corpo e o apikey publico substituem a verificacao de JWT da plataforma.
     "accept-child-invite": {
       "verify_jwt": false
+    },
+    // Login por PIN acontece antes da sessao; a funcao expoe resposta generica.
+    "child-login": {
+      "verify_jwt": false
     }
   },
 
