@@ -167,7 +167,9 @@ const core = withSupabase(
     }
 
     const childId = body.child_id.toLowerCase();
-    const tokenHashInput = body.token.toLowerCase();
+    // O hash precisa ser dos bytes exatos do token, como no 0015. Nao ha
+    // normalizacao: token com outra caixa simplesmente nao acha o convite.
+    const tokenHashInput = body.token;
     const email = `crianca-${childId}@invite.invalid`;
 
     let tokenHash: string;
