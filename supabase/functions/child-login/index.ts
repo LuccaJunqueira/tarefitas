@@ -10,6 +10,11 @@ import { withSupabase } from 'npm:@supabase/server@1.9.2';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PIN_RE = /^[0-9]{4}$/;
 const DERIVED_BITS = 256;
+// Equalizacao aproximada de tempo (canal lateral): caminhos que retornam antes
+// da derivacao real (inexistente/bloqueado) pagam o mesmo custo de PBKDF2.
+// Salt/iteracoes constantes; resultado descartado.
+const DUMMY_SALT = new Uint8Array(16);
+const DUMMY_ITERATIONS = 600_000;
 
 type LoginBody = {
   child_id?: unknown;
@@ -34,6 +39,14 @@ async function derivePin(pin: string, salt: Uint8Array, iterations: number): Pro
     DERIVED_BITS,
   );
   return `\\x${toHex(new Uint8Array(bits))}`;
+}
+
+async function burnPin(pin: string): Promise<void> {
+  try {
+    await derivePin(pin, DUMMY_SALT, DUMMY_ITERATIONS);
+  } catch {
+    // custo best-effort; resposta segue generica
+  }
 }
 
 function logInternal(requestId: string, stage: string, error: unknown): void {
@@ -118,6 +131,7 @@ const core = withSupabase(
 
     // Formato invalido nao revela existencia; mesma resposta generica.
     if (!UUID_RE.test(body.child_id) || !PIN_RE.test(body.pin)) {
+      await burnPin(typeof body.pin === 'string' ? body.pin : '0000');
       return invalidCredentials(requestId);
     }
 
@@ -131,7 +145,10 @@ const core = withSupabase(
       const { data, error } = await admin.rpc('begin_child_login', { p_child_id: childId });
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
-      if (!row) return invalidCredentials(requestId);
+      if (!row) {
+        await burnPin(body.pin);
+        return invalidCredentials(requestId);
+      }
 
       const saltBytes = asUint8Array((row as { pin_salt?: unknown }).pin_salt);
       const iter = (row as { pin_iterations?: unknown }).pin_iterations;
@@ -144,16 +161,19 @@ const core = withSupabase(
         iter < 100_000 ||
         iter > 2_000_000
       ) {
+        await burnPin(body.pin);
         return invalidCredentials(requestId);
       }
       // Ja bloqueado: nao compara, nao gera link. Resposta generica.
       if (blockedUntil && new Date(blockedUntil).getTime() > Date.now()) {
+        await burnPin(body.pin);
         return invalidCredentials(requestId);
       }
       salt = saltBytes;
       iterations = iter;
     } catch (error) {
       logInternal(requestId, 'begin', error);
+      await burnPin(body.pin);
       return invalidCredentials(requestId);
     }
 
