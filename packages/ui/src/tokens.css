@@ -1,0 +1,74 @@
+/*
+ * Tokens semanticos do Tarefitas (fonte de verdade: src/tokens.ts).
+ * Default = tema familia. Tema infantil/alta-legibilidade: [data-theme="child"].
+ * Consumir via custom properties; nao hardcodar hex nos componentes.
+ */
+:root,
+[data-theme="family"] {
+  --color-bg: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #EEF2F7;
+  --color-text: #1A1F2B;
+  --color-text-muted: #4B5565;
+  --color-primary: #2F6B4F;
+  --color-primary-text: #FFFFFF;
+  --color-border: #7B8794;
+  --color-danger: #B42318;
+  --color-danger-text: #FFFFFF;
+  --color-success: #1F7A45;
+  --color-success-text: #FFFFFF;
+  --color-focus: #1D4ED8;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  --font-body: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --line-height: 1.5;
+}
+
+/* Tema infantil / alta legibilidade (decisao 005): mais contraste e alvos maiores. */
+[data-theme="child"] {
+  --color-bg: #FFFDF5;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #FFF3BF;
+  --color-text: #1A1A1A;
+  --color-text-muted: #3D3D3D;
+  --color-primary: #1E5B3A;
+  --color-primary-text: #FFFFFF;
+  --color-border: #5C5C5C;
+  --color-danger: #A61B12;
+  --color-danger-text: #FFFFFF;
+  --color-success: #166534;
+  --color-success-text: #FFFFFF;
+  --color-focus: #0B3D91;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 18px;
+  --space-lg: 28px;
+  --space-xl: 36px;
+
+  --text-base: 18px;
+  --text-lg: 22px;
+  --text-xl: 28px;
+  --line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
