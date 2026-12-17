@@ -13,7 +13,6 @@ returns void
 language sql
 as $$
   select set_config('request.jwt.claim.role', 'authenticated', true);
-  select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
   select set_config('request.jwt.claims', jsonb_build_object(
     'role', 'authenticated',
     'sub', '11111111-1111-4111-8111-111111111111',
@@ -27,7 +26,6 @@ returns void
 language sql
 as $$
   select set_config('request.jwt.claim.role', 'authenticated', true);
-  select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
   select set_config('request.jwt.claims', jsonb_build_object(
     'role', 'authenticated',
     'sub', '33333333-3333-4333-8333-333333333333',
@@ -41,7 +39,6 @@ returns void
 language sql
 as $$
   select set_config('request.jwt.claim.role', 'authenticated', true);
-  select set_config('request.jwt.claim.sub', '55555555-5555-4555-8555-555555555555', true);
   select set_config('request.jwt.claims', jsonb_build_object(
     'role', 'authenticated',
     'sub', '55555555-5555-4555-8555-555555555555',
@@ -51,12 +48,14 @@ as $$
 $$;
 
 -- usuario autenticado sem perfil (para create_family / accept_guardian_invite)
+-- Contexto como o PostgREST entrega: apenas request.jwt.claims (JSON) + role.
+-- NAO seta request.jwt.claim.sub isolado: isso mascara bug onde a RPC lia o GUC
+-- antigo (regressao coberta pela 0018, que passou a usar auth.uid()).
 create or replace function test_as_new_user()
 returns void
 language sql
 as $$
   select set_config('request.jwt.claim.role', 'authenticated', true);
-  select set_config('request.jwt.claim.sub', '99999999-9999-4999-8999-999999999999', true);
   select set_config('request.jwt.claims', jsonb_build_object(
     'role', 'authenticated',
     'sub', '99999999-9999-4999-8999-999999999999',
@@ -70,7 +69,6 @@ returns void
 language sql
 as $$
   select set_config('request.jwt.claim.role', 'authenticated', true);
-  select set_config('request.jwt.claim.sub', '88888888-8888-4888-8888-888888888888', true);
   select set_config('request.jwt.claims', jsonb_build_object(
     'role', 'authenticated',
     'sub', '88888888-8888-4888-8888-888888888888',
