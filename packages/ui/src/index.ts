@@ -66,3 +66,5 @@ export { IconButton } from './components/IconButton';
 export type { IconButtonProps, IconButtonVariant } from './components/IconButton';
 export { EmptyState } from './components/EmptyState';
 export type { EmptyStateProps } from './components/EmptyState';
+export { LogoSymbol } from './components/LogoSymbol';
+export type { LogoSymbolProps } from './components/LogoSymbol';

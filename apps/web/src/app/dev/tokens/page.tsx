@@ -1,6 +1,6 @@
 "use client";
 
-import { colorCombos, colorTokenKeys, categories, scales } from '@tarefitas/ui';
+import { colorCombos, colorTokenKeys, categories, scales, LogoSymbol } from '@tarefitas/ui';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
@@ -174,37 +174,60 @@ export default function TokensDevPage() {
       <section style={{ marginBottom: 'var(--space-8)' }}>
         <h2 style={{ fontSize: 'var(--text-xl)' }}>Brand / logo (preview 16px e 64px)</h2>
         <p style={{ color: 'var(--color-text-muted)' }}>
-          Simbolo em <code>currentColor</code> (confirme claro/escuro/alto contraste). Favicon = app-icon.
+          S?mbolo em SVG inline (<code>currentColor</code>) + nome em HTML (Lexend 700). Favicon = <code>/brand/favicon.svg</code> (cores fixas).
         </p>
         <div style={{ display: 'flex', gap: 'var(--space-6)', alignItems: 'end', flexWrap: 'wrap' }}>
           <figure style={{ margin: 0 }}>
             <div style={{ color: 'var(--color-primary)', display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
-              <Image src="/brand/logo-symbol.svg" width={16} height={16} alt="Simbolo Tarefitas 16px" style={{ display: 'block' }} />
+              <LogoSymbol size={16} title="Tarefitas" />
             </div>
-            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol 16px</figcaption>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol 16px (inline)</figcaption>
           </figure>
           <figure style={{ margin: 0 }}>
             <div style={{ color: 'var(--color-primary)', display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
-              <Image src="/brand/logo-symbol.svg" width={64} height={64} alt="Simbolo Tarefitas 64px" style={{ display: 'block' }} />
+              <LogoSymbol size={64} title="Tarefitas" />
             </div>
-            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol 64px</figcaption>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol 64px (inline)</figcaption>
           </figure>
           <figure style={{ margin: 0 }}>
-            <div style={{ color: 'var(--color-text)', display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
-              <Image src="/brand/app-icon.svg" width={64} height={64} alt="Icone do app 64px" style={{ display: 'block' }} />
+            <div style={{ color: 'var(--color-primary)', display: 'inline-flex', gap: 10, alignItems: 'center', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+              <LogoSymbol size={32} aria-hidden />
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.01em' }}>Tarefitas</span>
             </div>
-            <figcaption style={{ fontSize: 'var(--text-xs)' }}>app-icon 64px (favicon)</figcaption>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol + nome (HTML, Lexend 700)</figcaption>
           </figure>
           <figure style={{ margin: 0 }}>
-            <div style={{ color: 'var(--color-primary)', display: 'inline-flex', gap: 8, alignItems: 'center', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
-              <Image src="/brand/logo-symbol.svg" width={32} height={32} alt="" aria-hidden style={{ display: 'block' }} />
-              <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--color-text)' }}>Tarefitas</span>
+            <div style={{ display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+              <Image src="/brand/favicon.svg" width={64} height={64} alt="Favicon Tarefitas (cores fixas)" style={{ display: 'block' }} />
             </div>
-            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol + nome (Lexend, HTML)</figcaption>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>favicon (cores fixas)</figcaption>
           </figure>
         </div>
       </section>
 
+
+      <section style={{ marginBottom: 'var(--space-8)' }}>
+        <h2 style={{ fontSize: 'var(--text-xl)' }}>Mascotes / ilustra??es (4 combina??es)</h2>
+        <p style={{ color: 'var(--color-text-muted)' }}>
+          Conferir legibilidade no tema escuro (corpo #152417). Se sumir no escuro, reportar antes de alterar o arquivo.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
+          {[
+            { src: '/brand/empty-no-tasks.webp', label: 'empty-no-tasks' },
+            { src: '/brand/empty-store.svg', label: 'empty-store' },
+            { src: '/brand/empty-agenda.svg', label: 'empty-agenda' },
+            { src: '/brand/empty-404.svg', label: 'empty-404' },
+            { src: '/brand/hero-family.webp', label: 'hero-family' },
+          ].map((item) => (
+            <figure key={item.src} style={{ margin: 0, background: 'var(--color-surface)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-card)', padding: 'var(--space-3)', boxShadow: 'var(--shadow-1)' }}>
+              <div style={{ background: 'var(--color-bg)', borderRadius: 12, padding: 8, display: 'flex', justifyContent: 'center' }}>
+                <Image src={item.src} alt={item.label} width={180} height={140} style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
+              </div>
+              <figcaption style={{ fontSize: 'var(--text-xs)', marginTop: 8, color: 'var(--color-text-muted)' }}>{item.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
       <section style={{ marginBottom: 'var(--space-8)' }}>
         <h2 style={{ fontSize: 'var(--text-xl)' }}>Categorias (tint + icone + texto escuro)</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
