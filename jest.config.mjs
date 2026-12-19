@@ -7,7 +7,7 @@
 /** @type {import('jest').Config} */
 const config = {
   testEnvironment: 'jsdom',
-  roots: ['<rootDir>/apps/web/src', '<rootDir>/packages/core/src'],
+  roots: ['<rootDir>/apps/web/src', '<rootDir>/packages/core/src', '<rootDir>/packages/ui/src'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   transform: {
@@ -15,6 +15,8 @@ const config = {
   },
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/apps/web/src/$1',
+    '^@tarefitas/ui$': '<rootDir>/packages/ui/src/index.ts',
+    '\\.(css)$': '<rootDir>/scripts/jest-style-mock.cjs',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   collectCoverageFrom: [
