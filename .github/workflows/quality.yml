@@ -1,4 +1,4 @@
-name: Quality
+﻿name: Quality
 
 on:
   push:
@@ -52,6 +52,9 @@ jobs:
       - name: Audit (prod)
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Build Storybook
+        run: npm run build-storybook
+
       - name: Gitleaks
         # gitleaks/gitleaks-action@v2 — SHA dcedce43c6f43de0b836d1fe38946645c9c638dc verificado em 01/12/2026
         uses: gitleaks/gitleaks-action@dcedce43c6f43de0b836d1fe38946645c9c638dc
@@ -99,3 +102,5 @@ jobs:
         if: always()
         continue-on-error: true
         run: npx --no-install supabase stop --no-backup
+
+
