@@ -12,7 +12,7 @@
     "./tokens.css": "./src/tokens.css"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && node scripts/check-contrast.mjs",
     "contrast": "node scripts/check-contrast.mjs"
   },
   "peerDependencies": {

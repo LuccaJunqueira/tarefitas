@@ -1,74 +1,235 @@
 /*
  * Tokens semanticos do Tarefitas (fonte de verdade: src/tokens.ts).
- * Default = tema familia. Tema infantil/alta-legibilidade: [data-theme="child"].
- * Consumir via custom properties; nao hardcodar hex nos componentes.
+ * Direcao: "Acolhedor" (teal principal, rosa acento). Formas macias, pouca sombra.
+ *
+ * Atributos (no <html>):
+ *  - data-theme="light|dark"
+ *  - data-contrast="default|high"   (high = texto 7:1; elevacao vira borda)
+ *  - data-audience="parent|child"   (densidade/alvos; NAO muda cor)
+ *  - data-scale="100|115|130|150"   (escala rem; corpo >= 16px)
+ *  - data-font="default|dyslexia"
+ *  - data-motion="system|reduced|full"
+ *  - data-complexity="standard|simple"
+ * Componentes consomem SOMENTE estas custom properties (nunca hex solto).
  */
+
+/* ========== COR: light / default (base) ========== */
 :root,
-[data-theme="family"] {
+[data-theme="light"] {
+  color-scheme: light;
   --color-bg: #F7F8FA;
   --color-surface: #FFFFFF;
-  --color-surface-alt: #EEF2F7;
-  --color-text: #1A1F2B;
-  --color-text-muted: #4B5565;
-  --color-primary: #2F6B4F;
-  --color-primary-text: #FFFFFF;
-  --color-border: #7B8794;
+  --color-surface-alt: #EEF0F4;
+  --color-text: #2B3140;
+  --color-text-muted: #4A5262;
+  --color-border: #7B8494;
+  --color-primary: #0A7168;
+  --color-on-primary: #FFFFFF;
+  --color-primary-soft: #E6F7F5;
+  --color-accent: #D81B7E;
+  --color-on-accent: #FFFFFF;
+  --color-focus: #075750;
   --color-danger: #B42318;
-  --color-danger-text: #FFFFFF;
-  --color-success: #1F7A45;
-  --color-success-text: #FFFFFF;
-  --color-focus: #1D4ED8;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-
-  --font-body: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-  --text-base: 16px;
-  --text-lg: 18px;
-  --text-xl: 22px;
-  --line-height: 1.5;
+  --color-danger-bg: #FDECEA;
+  --color-on-danger: #FFFFFF;
+  --color-attention: #8A5A00;
+  --color-attention-bg: #FFF4D6;
+  --color-success: #0A7168;
+  --color-success-bg: #E6F7F5;
+  --color-on-success: #075750;
+  --shadow-1: 0 1px 2px rgba(43, 49, 64, 0.06), 0 1px 3px rgba(43, 49, 64, 0.04);
+  --shadow-2: 0 4px 8px rgba(43, 49, 64, 0.08), 0 2px 4px rgba(43, 49, 64, 0.04);
+  --shadow-3: 0 12px 24px rgba(43, 49, 64, 0.12), 0 4px 8px rgba(43, 49, 64, 0.06);
 }
 
-/* Tema infantil / alta legibilidade (decisao 005): mais contraste e alvos maiores. */
-[data-theme="child"] {
-  --color-bg: #FFFDF5;
+[data-theme="light"][data-contrast="high"] {
+  --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-alt: #FFF3BF;
-  --color-text: #1A1A1A;
-  --color-text-muted: #3D3D3D;
-  --color-primary: #1E5B3A;
-  --color-primary-text: #FFFFFF;
-  --color-border: #5C5C5C;
-  --color-danger: #A61B12;
-  --color-danger-text: #FFFFFF;
-  --color-success: #166534;
-  --color-success-text: #FFFFFF;
-  --color-focus: #0B3D91;
-
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-
-  --space-xs: 6px;
-  --space-sm: 10px;
-  --space-md: 18px;
-  --space-lg: 28px;
-  --space-xl: 36px;
-
-  --text-base: 18px;
-  --text-lg: 22px;
-  --text-xl: 28px;
-  --line-height: 1.6;
+  --color-surface-alt: #F7F8FA;
+  --color-text: #0D1017;
+  --color-text-muted: #181C27;
+  --color-border: #4A5262;
+  --color-primary: #075750;
+  --color-on-primary: #FFFFFF;
+  --color-primary-soft: #C2EEE9;
+  --color-accent: #8F0F52;
+  --color-on-accent: #FFFFFF;
+  --color-focus: #053F3A;
+  --color-danger: #8F1D14;
+  --color-danger-bg: #FDECEA;
+  --color-on-danger: #FFFFFF;
+  --color-attention: #5C3A00;
+  --color-attention-bg: #FFF4D6;
+  --color-success: #053F3A;
+  --color-success-bg: #C2EEE9;
+  --color-on-success: #032A27;
 }
 
+/* ========== COR: dark ========== */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0D1017;
+  --color-surface: #181C27;
+  --color-surface-alt: #2B3140;
+  --color-text: #F7F8FA;
+  --color-text-muted: #DCE0E8;
+  --color-border: #7F8897;
+  --color-primary: #55C7BB;
+  --color-on-primary: #0D1017;
+  --color-primary-soft: #032A27;
+  --color-accent: #F08CBD;
+  --color-on-accent: #0D1017;
+  --color-focus: #8EDDD4;
+  --color-danger: #F28B82;
+  --color-danger-bg: #3A1210;
+  --color-on-danger: #1A0504;
+  --color-attention: #F5D36A;
+  --color-attention-bg: #3A2A00;
+  --color-success: #55C7BB;
+  --color-success-bg: #032A27;
+  --color-on-success: #C2EEE9;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.24), 0 1px 3px rgba(0, 0, 0, 0.16);
+  --shadow-2: 0 4px 8px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.18);
+  --shadow-3: 0 12px 24px rgba(0, 0, 0, 0.36), 0 4px 8px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme="dark"][data-contrast="high"] {
+  --color-bg: #000000;
+  --color-surface: #000000;
+  --color-surface-alt: #0D1017;
+  --color-text: #FFFFFF;
+  --color-text-muted: #EEF0F4;
+  --color-border: #DCE0E8;
+  --color-primary: #8EDDD4;
+  --color-on-primary: #000000;
+  --color-primary-soft: #032A27;
+  --color-accent: #FCE1EF;
+  --color-on-accent: #000000;
+  --color-focus: #C2EEE9;
+  --color-danger: #FFB4AB;
+  --color-danger-bg: #3A1210;
+  --color-on-danger: #000000;
+  --color-attention: #FFE28A;
+  --color-attention-bg: #2A1E00;
+  --color-success: #8EDDD4;
+  --color-success-bg: #032A27;
+  --color-on-success: #E6F7F5;
+}
+
+/* Alto contraste: elevacao vira borda (sem sombra). */
+[data-contrast="high"] {
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-3: none;
+  --elevation-border: 2px solid var(--color-border);
+}
+
+/* ========== DENSIDADE / AUDIENCIA (NAO muda cor) ========== */
+:root,
+[data-audience="parent"] {
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --text-body: 1rem;    /* 16px */
+  --text-label: 0.875rem; /* 14px */
+  --line-height-body: 1.5;
+  --target-min: 2.75rem; /* 44px */
+}
+
+[data-audience="child"] {
+  --radius-input: 16px;
+  --radius-card: 20px;
+  --radius-panel: 28px;
+  --radius-pill: 999px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.875rem;
+  --space-4: 1.25rem;
+  --space-6: 1.75rem;
+  --space-8: 2.25rem;
+  --space-12: 3.25rem;
+  --space-16: 4.25rem;
+  --text-body: 1.125rem; /* 18px */
+  --text-label: 1rem;    /* 16px */
+  --line-height-body: 1.5;
+  --target-min: 3.5rem; /* 56px */
+}
+
+/* ========== TIPOGRAFIA ========== */
+:root {
+  --font-body: var(--font-lexend, 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  --font-dyslexia: 'OpenDyslexic', var(--font-lexend, 'Lexend', system-ui, sans-serif);
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.40625rem;
+  --text-2xl: 1.5625rem;
+  --text-3xl: 1.75rem;
+  --letter-spacing-body: normal;
+}
+
+[data-font="dyslexia"] {
+  --font-body: var(--font-dyslexia);
+  --line-height-body: 1.7;
+  --letter-spacing-body: 0.04em;
+}
+
+/* ========== ESCALA (rem; multiplica a escala do sistema) ========== */
+:root,
+[data-scale="100"] { font-size: 100%; }
+[data-scale="115"] { font-size: 115%; }
+[data-scale="130"] { font-size: 130%; }
+[data-scale="150"] { font-size: 150%; }
+
+/* ========== MOVIMENTO ========== */
+:root {
+  --motion-instant: 0ms;
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+}
+
+[data-motion="reduced"] {
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 120ms;
+  }
+  :root:not([data-motion="full"]) *:not([data-motion-force]) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ========== FOCO E BASE ========== */
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
 }
