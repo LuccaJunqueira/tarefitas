@@ -1,6 +1,7 @@
-'use client';
+"use client";
 
 import { colorCombos, colorTokenKeys, categories, scales } from '@tarefitas/ui';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
 const axes = {
@@ -46,6 +47,20 @@ function Swatch({ name, varName }: { name: string; varName: string }) {
 
 export default function TokensDevPage() {
   const [state, setState] = useState<State>(defaults);
+  const [cls, setCls] = useState<number>(0);
+
+  useEffect(() => {
+    let total = 0;
+    const po = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
+        if (!shift.hadRecentInput) total += shift.value ?? 0;
+      }
+      setCls(total);
+    });
+    try { po.observe({ type: 'layout-shift', buffered: true } as PerformanceObserverInit); } catch { /* unsupported */ }
+    return () => po.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -80,9 +95,7 @@ export default function TokensDevPage() {
         fontFamily: 'var(--font-body)',
       }}
     >
-      <h1 style={{ fontSize: 'var(--text-3xl)', marginBottom: 'var(--space-2)' }}>
-        Tokens (Etapa 5)
-      </h1>
+      <h1 style={{ fontSize: 'var(--text-3xl)', marginBottom: 'var(--space-2)' }}>Tokens (Etapa 5)</h1>
       <p style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-4)' }}>
         Pagina de teste interna. Use os controles para alternar os atributos no &lt;html&gt;.
       </p>
@@ -133,92 +146,21 @@ export default function TokensDevPage() {
           marginBottom: 'var(--space-8)',
         }}
       >
-        <div
-          style={{
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-card)',
-            padding: 'var(--space-4)',
-            boxShadow: 'var(--shadow-2)',
-          }}
-        >
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-card)', padding: 'var(--space-4)', boxShadow: 'var(--shadow-2)' }}>
           <h2 style={{ fontSize: 'var(--text-lg)', marginTop: 0 }}>Superficie / texto</h2>
-          <p>
-            Texto principal (corpo).{' '}
-            <span style={{ color: 'var(--color-text-muted)' }}>Texto secundario (muted).</span>
-          </p>
-          <p>
-            <a href="#foco" style={{ color: 'var(--color-primary)' }}>
-              Link/acao primaria
-            </a>
-          </p>
-          <button
-            type="button"
-            style={{
-              minHeight: 'var(--target-min)',
-              padding: '0 var(--space-4)',
-              borderRadius: 'var(--radius-input)',
-              border: 'none',
-              background: 'var(--color-primary)',
-              color: 'var(--color-on-primary)',
-              fontSize: 'var(--text-body)',
-              cursor: 'pointer',
-            }}
-          >
-            Botao primario
-          </button>
+          <p>Texto principal (corpo). <span style={{ color: 'var(--color-text-muted)' }}>Texto secundario (muted).</span></p>
+          <p><a href="#foco" style={{ color: 'var(--color-primary)' }}>Link/acao primaria</a></p>
+          <button type="button" style={{ minHeight: 'var(--target-min)', padding: '0 var(--space-4)', borderRadius: 'var(--radius-input)', border: 'none', background: 'var(--color-primary)', color: 'var(--color-on-primary)', fontSize: 'var(--text-body)', cursor: 'pointer' }}>Botao primario</button>
         </div>
 
-        <div
-          style={{
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-card)',
-            padding: 'var(--space-4)',
-            boxShadow: 'var(--shadow-1)',
-          }}
-        >
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-card)', padding: 'var(--space-4)', boxShadow: 'var(--shadow-1)' }}>
           <h2 style={{ fontSize: 'var(--text-lg)', marginTop: 0 }}>Estados (icone + texto + cor)</h2>
-          <p
-            style={{
-              background: 'var(--color-attention-bg)',
-              color: 'var(--color-attention)',
-              padding: 8,
-              borderRadius: 8,
-            }}
-          >
-            (!) Precisa de olhar (atencao)
-          </p>
-          <p
-            style={{
-              background: 'var(--color-danger-bg)',
-              color: 'var(--color-danger)',
-              padding: 8,
-              borderRadius: 8,
-            }}
-          >
-            (x) Erro (so area dos pais)
-          </p>
-          <p
-            style={{
-              background: 'var(--color-success-bg)',
-              color: 'var(--color-on-success)',
-              padding: 8,
-              borderRadius: 8,
-            }}
-          >
-            (ok) Concluido / sucesso
-          </p>
+          <p style={{ background: 'var(--color-attention-bg)', color: 'var(--color-attention)', padding: 8, borderRadius: 8 }}>(!) Precisa de olhar (atencao)</p>
+          <p style={{ background: 'var(--color-danger-bg)', color: 'var(--color-danger)', padding: 8, borderRadius: 8 }}>(x) Erro (so area dos pais)</p>
+          <p style={{ background: 'var(--color-success-bg)', color: 'var(--color-on-success)', padding: 8, borderRadius: 8 }}>(ok) Concluido / sucesso</p>
         </div>
 
-        <div
-          style={{
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius-card)',
-            padding: 'var(--space-4)',
-          }}
-        >
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-card)', padding: 'var(--space-4)' }}>
           <h2 style={{ fontSize: 'var(--text-lg)', marginTop: 0 }}>Amostras</h2>
           <Swatch name="bg" varName="--color-bg" />
           <Swatch name="surface" varName="--color-surface" />
@@ -230,20 +172,44 @@ export default function TokensDevPage() {
       </section>
 
       <section style={{ marginBottom: 'var(--space-8)' }}>
+        <h2 style={{ fontSize: 'var(--text-xl)' }}>Brand / logo (preview 16px e 64px)</h2>
+        <p style={{ color: 'var(--color-text-muted)' }}>
+          Simbolo em <code>currentColor</code> (confirme claro/escuro/alto contraste). Favicon = app-icon.
+        </p>
+        <div style={{ display: 'flex', gap: 'var(--space-6)', alignItems: 'end', flexWrap: 'wrap' }}>
+          <figure style={{ margin: 0 }}>
+            <div style={{ color: 'var(--color-primary)', display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+              <Image src="/brand/logo-symbol.svg" width={16} height={16} alt="Simbolo Tarefitas 16px" style={{ display: 'block' }} />
+            </div>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol 16px</figcaption>
+          </figure>
+          <figure style={{ margin: 0 }}>
+            <div style={{ color: 'var(--color-primary)', display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+              <Image src="/brand/logo-symbol.svg" width={64} height={64} alt="Simbolo Tarefitas 64px" style={{ display: 'block' }} />
+            </div>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol 64px</figcaption>
+          </figure>
+          <figure style={{ margin: 0 }}>
+            <div style={{ color: 'var(--color-text)', display: 'inline-flex', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+              <Image src="/brand/app-icon.svg" width={64} height={64} alt="Icone do app 64px" style={{ display: 'block' }} />
+            </div>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>app-icon 64px (favicon)</figcaption>
+          </figure>
+          <figure style={{ margin: 0 }}>
+            <div style={{ color: 'var(--color-primary)', display: 'inline-flex', gap: 8, alignItems: 'center', padding: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8 }}>
+              <Image src="/brand/logo-symbol.svg" width={32} height={32} alt="" aria-hidden style={{ display: 'block' }} />
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--color-text)' }}>Tarefitas</span>
+            </div>
+            <figcaption style={{ fontSize: 'var(--text-xs)' }}>symbol + nome (Lexend, HTML)</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section style={{ marginBottom: 'var(--space-8)' }}>
         <h2 style={{ fontSize: 'var(--text-xl)' }}>Categorias (tint + icone + texto escuro)</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
           {Object.entries(categories).map(([key, cat]) => (
-            <div
-              key={key}
-              style={{
-                background: cat.tint,
-                color: cat.text,
-                borderRadius: 'var(--radius-card)',
-                padding: 'var(--space-3) var(--space-4)',
-                minWidth: 140,
-                border: `2px solid ${cat.icon}`,
-              }}
-            >
+            <div key={key} style={{ background: cat.tint, color: cat.text, borderRadius: 'var(--radius-card)', padding: 'var(--space-3) var(--space-4)', minWidth: 140, border: `2px solid ${cat.icon}` }}>
               <div style={{ fontWeight: 700 }}>{cat.label}</div>
               <div style={{ fontSize: 'var(--text-xs)' }}>{key}</div>
             </div>
@@ -266,44 +232,18 @@ export default function TokensDevPage() {
 
       <section id="foco">
         <h2 style={{ fontSize: 'var(--text-xl)' }}>Alvo de toque / foco</h2>
-        <p style={{ color: 'var(--color-text-muted)' }}>
-          Alvo minimo: <code>var(--target-min)</code> (44px parent, 56px child). Tab ate aqui para ver
-          o foco.
-        </p>
+        <p style={{ color: 'var(--color-text-muted)' }}>Alvo minimo: <code>var(--target-min)</code> (44px parent, 56px child). Tab ate aqui para ver o foco.</p>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            style={{
-              minHeight: 'var(--target-min)',
-              minWidth: 'var(--target-min)',
-              padding: '0 var(--space-4)',
-              borderRadius: 'var(--radius-input)',
-              border: '2px solid var(--color-border)',
-              background: 'var(--color-surface)',
-              color: 'var(--color-text)',
-            }}
-          >
-            Secundario
-          </button>
-          <input
-            aria-label="Campo de exemplo"
-            placeholder="Campo (44/56px)"
-            style={{
-              minHeight: 'var(--target-min)',
-              padding: '0 var(--space-3)',
-              borderRadius: 'var(--radius-input)',
-              border: '2px solid var(--color-border)',
-              fontSize: 'var(--text-body)',
-              background: 'var(--color-surface)',
-              color: 'var(--color-text)',
-            }}
-          />
+          <button type="button" style={{ minHeight: 'var(--target-min)', minWidth: 'var(--target-min)', padding: '0 var(--space-4)', borderRadius: 'var(--radius-input)', border: '2px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-text)' }}>Secundario</button>
+          <input aria-label="Campo de exemplo" placeholder="Campo (44/56px)" style={{ minHeight: 'var(--target-min)', padding: '0 var(--space-3)', borderRadius: 'var(--radius-input)', border: '2px solid var(--color-border)', fontSize: 'var(--text-body)', background: 'var(--color-surface)', color: 'var(--color-text)' }} />
         </div>
       </section>
 
       <p style={{ marginTop: 'var(--space-8)', color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}>
-        combinacoes: {colorCombos.map((c) => c.theme + '/' + c.contrast).join(', ')} | tokens:{' '}
-        {colorTokenKeys.length} | densidades: parent/child | escalas: {scales.join('/')}%
+        combinacoes: {colorCombos.map((c) => c.theme + '/' + c.contrast).join(', ')} | tokens: {colorTokenKeys.length} | densidades: parent/child | escalas: {scales.join('/')}%
+      </p>
+      <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}>
+        CLS acumulado nesta pagina (layout-shift): <strong>{cls.toFixed(4)}</strong> (me?a ao alternar <code>data-font</code> para registrar no diario).
       </p>
     </main>
   );
