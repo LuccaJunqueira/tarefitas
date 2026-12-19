@@ -56,7 +56,7 @@
   min-height: var(--target-min);
   min-width: var(--target-min);
   padding: 0 var(--space-4);
-  border-radius: var(--radius-input);
+  border-radius: var(--radius-pill);
   border: 2px solid transparent;
   font-family: var(--font-body);
   font-size: var(--text-body);
@@ -64,7 +64,7 @@
   line-height: 1.2;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-fast);
+  transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
 }
 .tf-btn:disabled,
 .tf-btn[aria-disabled="true"] {
@@ -80,6 +80,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-border);
+  box-shadow: var(--shadow-1);
 }
 .tf-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-alt); }
 .tf-btn--ghost {
@@ -101,7 +102,7 @@
   min-width: var(--target-min);
   min-height: var(--target-min);
   padding: 0;
-  border-radius: var(--radius-input);
+  border-radius: var(--radius-pill);
   border: 2px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
@@ -155,7 +156,7 @@
 .tf-card {
   background: var(--color-surface);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-card);
   padding: var(--space-4);
   box-shadow: var(--shadow-1);
@@ -212,7 +213,7 @@
   display: flex;
   background: var(--color-surface);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-1);
   overflow: hidden;
@@ -287,11 +288,13 @@
   gap: var(--space-3);
   padding: var(--space-8) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-panel);
   color: var(--color-text);
+  box-shadow: var(--shadow-2);
 }
 [data-contrast="high"] .tf-empty-state { box-shadow: none; border: 2px solid var(--color-border); }
+[data-contrast="high"] .tf-btn--secondary { box-shadow: none; }
 .tf-empty-state__image { max-width: min(100%, 12rem); height: auto; }
 .tf-empty-state__title { margin: 0; font-size: var(--text-xl); line-height: 1.3; }
 .tf-empty-state__desc { margin: 0; color: var(--color-text-muted); max-width: 32rem; }

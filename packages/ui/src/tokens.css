@@ -37,9 +37,9 @@
   --color-success: #0A7168;
   --color-success-bg: #E6F7F5;
   --color-on-success: #075750;
-  --shadow-1: 0 1px 2px rgba(43, 49, 64, 0.06), 0 1px 3px rgba(43, 49, 64, 0.04);
-  --shadow-2: 0 4px 8px rgba(43, 49, 64, 0.08), 0 2px 4px rgba(43, 49, 64, 0.04);
-  --shadow-3: 0 12px 24px rgba(43, 49, 64, 0.12), 0 4px 8px rgba(43, 49, 64, 0.06);
+  --shadow-1: 4px 4px 0 0 var(--color-border);
+  --shadow-2: 4px 4px 0 0 var(--color-border);
+  --shadow-3: 6px 6px 0 0 var(--color-border);
 }
 
 [data-theme="light"][data-contrast="high"] {
@@ -88,9 +88,9 @@
   --color-success: #55C7BB;
   --color-success-bg: #032A27;
   --color-on-success: #C2EEE9;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.24), 0 1px 3px rgba(0, 0, 0, 0.16);
-  --shadow-2: 0 4px 8px rgba(0, 0, 0, 0.28), 0 2px 4px rgba(0, 0, 0, 0.18);
-  --shadow-3: 0 12px 24px rgba(0, 0, 0, 0.36), 0 4px 8px rgba(0, 0, 0, 0.22);
+  --shadow-1: 4px 4px 0 0 var(--color-border);
+  --shadow-2: 4px 4px 0 0 var(--color-border);
+  --shadow-3: 6px 6px 0 0 var(--color-border);
 }
 
 [data-theme="dark"][data-contrast="high"] {
@@ -167,6 +167,7 @@
 /* ========== TIPOGRAFIA ========== */
 :root {
   --font-body: var(--font-lexend, 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  --font-heading: var(--font-bricolage, 'Bricolage Grotesque', var(--font-lexend, 'Lexend', system-ui, sans-serif));
   --font-dyslexia: 'OpenDyslexic', var(--font-lexend, 'Lexend', system-ui, sans-serif);
   --text-xs: 0.875rem;
   --text-sm: 1rem;
@@ -180,6 +181,7 @@
 
 [data-font="dyslexia"] {
   --font-body: var(--font-dyslexia);
+  --font-heading: var(--font-dyslexia);
   --line-height-body: 1.7;
   --letter-spacing-body: 0.04em;
 }
@@ -232,4 +234,9 @@ body {
   font-size: var(--text-body);
   line-height: var(--line-height-body);
   letter-spacing: var(--letter-spacing-body);
+}
+
+h1, h2, h3, h4, .tf-heading {
+  font-family: var(--font-heading);
+  letter-spacing: normal;
 }
