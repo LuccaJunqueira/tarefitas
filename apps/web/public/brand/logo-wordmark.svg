@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" width="260" height="64" fill="none">
+  <defs>
+    <mask id="char-cutout-h2">
+      <rect width="260" height="64" fill="#fff" />
+      <path d="M16 19C20 20 24 23 27 27C23 26 19 23 16 19Z" fill="#000" />
+      <path d="M48 19C44 20 40 23 37 27C41 26 45 23 48 19Z" fill="#000" />
+      <circle cx="27" cy="31" r="2.2" fill="#000" />
+      <circle cx="37" cy="31" r="2.2" fill="#000" />
+      <path d="M29.5 34.5C30.8 36.2 33.2 36.2 34.5 34.5" stroke="#000" stroke-width="2" stroke-linecap="round" fill="none" />
+    </mask>
+  </defs>
+  <g fill="currentColor" mask="url(#char-cutout-h2)">
+    <path d="M32 28C22 28 11 26 9 13C20 11 29 16 32 28Z" />
+    <path d="M32 28C42 28 53 26 55 13C44 11 35 16 32 28Z" />
+    <rect x="23" y="25" width="18" height="31" rx="9" />
+  </g>
+  <text x="68" y="44" fill="currentColor" font-family="&#39;Nunito&#39;, &#39;Fredoka&#39;, &#39;Quicksand&#39;, ui-rounded, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.5">Tarefitas</text>
+</svg>

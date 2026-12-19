@@ -1,5 +1,26 @@
 @import 'tailwindcss';
 @import '@tarefitas/ui/tokens.css';
+@import '@tarefitas/ui/components.css';
+
+/* OpenDyslexic: hospedada local (SIL OFL 1.1). Carregada so quando data-font="dyslexia".
+   Origem: https://github.com/antijingoist/opendyslexic @ 1824da5c (OFL.txt+compiled/*.woff2).
+   size-adjust alinha metricas ao Lexend para reduzir CLS na troca. */
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('/brand/fonts/opendyslexic/OpenDyslexic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 100%;
+}
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('/brand/fonts/opendyslexic/OpenDyslexic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 100%;
+}
 
 @theme {
   --font-sans: var(--font-body);

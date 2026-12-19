@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  
+  <ellipse cx="160" cy="182" rx="74" ry="9" fill="#F4EBDD" />
+
+  
+  <path d="M74 180C72 170 78 162 83 168C85 160 92 160 92 170C96 165 100 170 98 180Z" fill="#6F8E39" />
+  <path d="M222 180C220 170 226 162 231 168C233 160 240 160 240 170C244 165 248 170 246 180Z" fill="#6F8E39" />
+
+  
+  <g transform="translate(154, 86)">
+    
+    <rect x="16" y="-8" width="10" height="20" rx="5" fill="#7A3E0A" />
+    <rect x="50" y="-8" width="10" height="20" rx="5" fill="#7A3E0A" />
+    
+    <rect x="0" y="2" width="76" height="84" rx="14" fill="#FFFFFF" />
+    
+    <path d="M0 16C0 8.2 6.2 2 14 2H62C69.8 2 76 8.2 76 16V26H0V16Z" fill="#FDB813" />
+    
+    <rect x="14" y="42" width="48" height="7" rx="3.5" fill="#F4EBDD" />
+    <rect x="14" y="58" width="34" height="7" rx="3.5" fill="#F4EBDD" />
+  </g>
+
+  
+  <g transform="translate(122, 114)">
+    
+    <path d="M-2 -18C-16 -48 -52 -56 -62 -40C-70 -24 -50 -4 -16 -6Z" fill="#152417" />
+    <path d="M-12 -18C-22 -32 -40 -36 -42 -28C-44 -20 -28 -12 -12 -18Z" fill="#FFFFFF" />
+
+    
+    <path d="M2 -18C16 -48 52 -56 62 -40C70 -24 50 -4 16 -6Z" fill="#152417" />
+    <path d="M12 -18C22 -32 40 -36 42 -28C44 -20 28 -12 12 -18Z" fill="#FFFFFF" />
+
+    
+    <rect x="-26" y="-14" width="52" height="72" rx="22" fill="#152417" />
+
+    
+    <path d="M-15 8C-12 3 -6 3 -3 8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M5 8C8 3 14 3 17 8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M-4 17C-1 21 3 21 6 17" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+
+    
+    <ellipse cx="-14" cy="60" rx="12" ry="8" fill="#152417" />
+    <ellipse cx="14" cy="60" rx="12" ry="8" fill="#152417" />
+  </g>
+
+  
+  <ellipse cx="154" cy="138" rx="10" ry="8" fill="#152417" />
+
+  
+  <line x1="234" y1="78" x2="242" y2="66" stroke="#FDB813" stroke-width="6" stroke-linecap="round" />
+  <line x1="242" y1="88" x2="252" y2="82" stroke="#FDB813" stroke-width="6" stroke-linecap="round" />
+</svg>

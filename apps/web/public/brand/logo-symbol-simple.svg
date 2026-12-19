@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <mask id="leaf-cutout-1">
+      <rect width="64" height="64" fill="#fff" />
+      
+      <path d="M16 19C20 20 24 23 27 27C23 26 19 23 16 19Z" fill="#000" />
+      
+      <path d="M48 19C44 20 40 23 37 27C41 26 45 23 48 19Z" fill="#000" />
+    </mask>
+  </defs>
+  <g fill="currentColor" mask="url(#leaf-cutout-1)">
+    
+    <path d="M32 28C22 28 11 26 9 13C20 11 29 16 32 28Z" />
+    
+    <path d="M32 28C42 28 53 26 55 13C44 11 35 16 32 28Z" />
+    
+    <rect x="25" y="25" width="14" height="31" rx="7" />
+  </g>
+</svg>

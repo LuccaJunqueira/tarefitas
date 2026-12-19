@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <mask id="squircle-badge">
+      <rect width="64" height="64" fill="#fff" />
+      <path d="M32 29C24 29 16 27 14 17C22 15 29 19 32 29Z" fill="#000" />
+      <path d="M32 29C40 29 48 27 50 17C42 15 35 19 32 29Z" fill="#000" />
+      <rect x="24" y="27" width="16" height="23" rx="8" fill="#000" />
+      
+      <path d="M20 21C23 22 26 24 28 27C25 26 22 24 20 21Z" fill="#fff" />
+      <path d="M44 21C41 22 38 24 36 27C39 26 42 24 44 21Z" fill="#fff" />
+      <circle cx="28" cy="32" r="1.8" fill="#fff" />
+      <circle cx="36" cy="32" r="1.8" fill="#fff" />
+      <path d="M30 35C31 36.2 33 36.2 34 35" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" />
+    </mask>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="currentColor" mask="url(#squircle-badge)" />
+</svg>

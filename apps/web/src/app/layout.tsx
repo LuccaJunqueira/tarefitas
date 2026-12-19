@@ -14,6 +14,9 @@ const lexend = Lexend({
 export const metadata: Metadata = {
   title: 'Tarefitas',
   description: 'Tarefas da familia, com gamificacao.',
+  icons: {
+    icon: '/brand/app-icon.svg',
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

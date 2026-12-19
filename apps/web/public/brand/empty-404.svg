@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none">
+  
+  <ellipse cx="160" cy="182" rx="76" ry="9" fill="#F4EBDD" />
+
+  
+  <path d="M84 180C82 170 88 162 93 168C95 160 102 160 102 170C106 165 110 170 108 180Z" fill="#6F8E39" />
+  <path d="M214 180C212 170 218 162 223 168C225 160 232 160 232 170C236 165 240 170 238 180Z" fill="#6F8E39" />
+
+  
+  <g transform="translate(152, 42)">
+    
+    <path d="M0 32V98C0 104 -6 108 -11 108C-16 108 -19 104 -19 99" stroke="#7A3E0A" stroke-width="6" stroke-linecap="round" />
+    
+    <path d="M-54 34C-54 6 -30 -8 0 -8C30 -8 54 6 54 34C44 26 34 26 26 34C18 26 8 26 0 34C-8 26 -18 26 -26 34C-34 26 -44 26 -54 34Z" fill="#FDB813" />
+    
+    <circle cx="0" cy="-10" r="4.5" fill="#C46A15" />
+  </g>
+
+  
+  <g transform="translate(148, 114)">
+    
+    <path d="M-2 -18C-16 -44 -48 -50 -56 -36C-64 -22 -46 -4 -14 -6Z" fill="#152417" />
+    <path d="M-10 -18C-20 -30 -36 -34 -38 -26C-40 -18 -24 -12 -10 -18Z" fill="#FFFFFF" />
+
+    
+    <path d="M2 -18C16 -44 48 -50 56 -36C64 -22 46 -4 14 -6Z" fill="#152417" />
+    <path d="M10 -18C20 -30 36 -34 38 -26C40 -18 24 -12 10 -18Z" fill="#FFFFFF" />
+
+    
+    <rect x="-26" y="-14" width="52" height="72" rx="22" fill="#152417" />
+
+    
+    <circle cx="-10" cy="8" r="4" fill="#FFFFFF" />
+    <circle cx="10" cy="8" r="4" fill="#FFFFFF" />
+    <path d="M-4 17C-1 20.5 3 20.5 6 17" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+
+    
+    <ellipse cx="-14" cy="60" rx="12" ry="8" fill="#152417" />
+    <ellipse cx="14" cy="60" rx="12" ry="8" fill="#152417" />
+  </g>
+
+  
+  <g transform="translate(184, 128)">
+    <path d="M0 8L18 0L36 8L54 0V38L36 46L18 38L0 46V8Z" fill="#FFFFFF" />
+    <path d="M18 0L36 8V46L18 38V0Z" fill="#F4EBDD" />
+    
+    <path d="M8 26C14 14 24 26 32 16C38 10 42 18 46 14" stroke="#C46A15" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="4 5" />
+    
+    <ellipse cx="0" cy="24" rx="9" ry="7.5" fill="#152417" />
+  </g>
+</svg>
