@@ -1,4 +1,4 @@
-﻿import type { Database } from '@/shared/database.types';
+import type { Database } from '@/shared/database.types';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 

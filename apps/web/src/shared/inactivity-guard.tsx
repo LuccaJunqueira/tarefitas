@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/shared/supabase/browser";
+import { getSupabaseBrowserEnv } from "@/shared/supabase/env";
 import { INACTIVITY_LIMIT_MS, shouldExpireByInactivity } from "@/shared/inactivity";
 import { CHILD_LOGIN_PATH, LOGIN_PATH } from "@/shared/routes";
 
@@ -10,9 +11,15 @@ const KEY = "tarefitas.lastActiveAt";
 export function InactivityGuard() {
   const pathname = usePathname();
   useEffect(() => {
+    if (!getSupabaseBrowserEnv()) {
+      // Sem env (dev/local): guard inativo para nao derrubar a pagina.
+      console.warn("[tarefitas] InactivityGuard inativo: env do Supabase ausente.");
+      return;
+    }
+    const supabase = createClient();
+
     const now = Date.now();
     const last = Number(sessionStorage.getItem(KEY) || "0");
-    const supabase = createClient();
 
     async function expireIfNeeded() {
       if (last && shouldExpireByInactivity(last, Date.now(), INACTIVITY_LIMIT_MS)) {
