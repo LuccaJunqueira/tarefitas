@@ -106,6 +106,7 @@ export type SemanticColorTokens = {
   success: string;
   successBg: string;
   onSuccess: string;
+  illustrationBg: string;
 };
 
 export const colors: Record<ColorTheme, Record<ContrastMode, SemanticColorTokens>> = {
@@ -131,6 +132,7 @@ export const colors: Record<ColorTheme, Record<ContrastMode, SemanticColorTokens
       success: ramp.primary[60],
       successBg: ramp.primary[5],
       onSuccess: ramp.primary[70],
+      illustrationBg: '#FFF6EA',
     },
     high: {
       bg: ramp.neutral[0],
@@ -153,6 +155,7 @@ export const colors: Record<ColorTheme, Record<ContrastMode, SemanticColorTokens
       success: ramp.primary[80],
       successBg: ramp.primary[10],
       onSuccess: ramp.primary[90],
+      illustrationBg: '#FFF6EA',
     },
   },
   dark: {
@@ -177,6 +180,7 @@ export const colors: Record<ColorTheme, Record<ContrastMode, SemanticColorTokens
       success: ramp.primary[30],
       successBg: ramp.primary[90],
       onSuccess: ramp.primary[10],
+      illustrationBg: '#FFF6EA',
     },
     high: {
       bg: '#000000',
@@ -199,6 +203,7 @@ export const colors: Record<ColorTheme, Record<ContrastMode, SemanticColorTokens
       success: ramp.primary[20],
       successBg: ramp.primary[90],
       onSuccess: ramp.primary[5],
+      illustrationBg: '#F7F8FA',
     },
   },
 };
@@ -304,7 +309,7 @@ export const colorTokenKeys = [
   'bg', 'surface', 'surfaceAlt', 'text', 'textMuted', 'border',
   'primary', 'onPrimary', 'primarySoft', 'accent', 'onAccent', 'focus',
   'danger', 'dangerBg', 'onDanger', 'attention', 'attentionBg',
-  'success', 'successBg', 'onSuccess',
+  'success', 'successBg', 'onSuccess', 'illustrationBg',
 ] as const;
 export type ColorTokenKey = (typeof colorTokenKeys)[number];
 

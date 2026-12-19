@@ -220,7 +220,7 @@ export default function TokensDevPage() {
             { src: '/brand/hero-family.webp', label: 'hero-family' },
           ].map((item) => (
             <figure key={item.src} style={{ margin: 0, background: 'var(--color-surface)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-card)', padding: 'var(--space-3)', boxShadow: 'var(--shadow-1)' }}>
-              <div style={{ background: 'var(--color-bg)', borderRadius: 12, padding: 8, display: 'flex', justifyContent: 'center' }}>
+              <div style={{ background: 'var(--color-illustration-bg)', borderRadius: 12, padding: 8, display: 'flex', justifyContent: 'center', border: '1px solid var(--color-border)' }}>
                 <Image src={item.src} alt={item.label} width={180} height={140} style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
               </div>
               <figcaption style={{ fontSize: 'var(--text-xs)', marginTop: 8, color: 'var(--color-text-muted)' }}>{item.label}</figcaption>
