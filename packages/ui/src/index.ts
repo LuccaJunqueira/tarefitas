@@ -62,3 +62,7 @@ export { ToastRegion } from './components/Toast';
 export type { ToastRegionProps, ToastItem, ToastTone } from './components/Toast';
 export { ConfirmDialog } from './components/ConfirmDialog';
 export type { ConfirmDialogProps } from './components/ConfirmDialog';
+export { IconButton } from './components/IconButton';
+export type { IconButtonProps, IconButtonVariant } from './components/IconButton';
+export { EmptyState } from './components/EmptyState';
+export type { EmptyStateProps } from './components/EmptyState';
