@@ -24,9 +24,13 @@
     "test:coverage": "node scripts/test-tz.mjs UTC --coverage",
     "lint:boundaries": "node scripts/check-boundaries.mjs",
     "test:contract": "node scripts/check-contract-coverage.mjs",
-    "health": "node --env-file-if-exists=apps/web/.env.local --env-file-if-exists=.env.local scripts/health-check.mjs"
+    "health": "node --env-file-if-exists=apps/web/.env.local --env-file-if-exists=.env.local scripts/health-check.mjs",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "10.6.10",
+    "@storybook/nextjs-vite": "10.6.10",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/jest": "30.0.0",
@@ -38,6 +42,7 @@
     "jest": "30.5.2",
     "jest-environment-jsdom": "30.5.2",
     "prettier": "3.10.1",
+    "storybook": "10.6.10",
     "supabase": "3.4.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"

@@ -9,7 +9,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./components.css": "./src/components/components.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && node scripts/check-contrast.mjs",
@@ -19,6 +20,10 @@
     "react": "19.3.1"
   },
   "sideEffects": [
-    "./src/tokens.css"
-  ]
+    "./src/tokens.css",
+    "./src/components/components.css"
+  ],
+  "dependencies": {
+    "lucide-react": "1.87.0"
+  }
 }
