@@ -302,6 +302,7 @@
   border-radius: var(--radius-card);
   padding: var(--space-3);
   border: 2px solid var(--color-border);
+  mix-blend-mode: multiply;
 }
 [data-contrast="high"] .tf-empty-state__image { border-width: 2px; }
 .tf-empty-state__title { margin: 0; font-size: var(--text-xl); line-height: 1.3; }

@@ -209,19 +209,19 @@ export default function TokensDevPage() {
       <section style={{ marginBottom: 'var(--space-8)' }}>
         <h2 style={{ fontSize: 'var(--text-xl)' }}>Mascotes / ilustra??es (4 combina??es)</h2>
         <p style={{ color: 'var(--color-text-muted)' }}>
-          Conferir legibilidade no tema escuro (corpo #152417). Se sumir no escuro, reportar antes de alterar o arquivo.
+          empty-no-tasks usa <code>mix-blend-mode: multiply</code> sobre cart?o claro dedicado (sem alterar o arquivo). hero-family em painel arredondado. Conferir nos 4 temas.
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
           {[
-            { src: '/brand/empty-no-tasks.webp', label: 'empty-no-tasks' },
-            { src: '/brand/empty-store.svg', label: 'empty-store' },
-            { src: '/brand/empty-agenda.svg', label: 'empty-agenda' },
-            { src: '/brand/empty-404.svg', label: 'empty-404' },
-            { src: '/brand/hero-family.webp', label: 'hero-family' },
+            { src: '/brand/empty-no-tasks.webp', label: 'empty-no-tasks (multiply)', blend: true, panel: false },
+            { src: '/brand/empty-store.svg', label: 'empty-store', blend: false, panel: false },
+            { src: '/brand/empty-agenda.svg', label: 'empty-agenda', blend: false, panel: false },
+            { src: '/brand/empty-404.svg', label: 'empty-404', blend: false, panel: false },
+            { src: '/brand/hero-family.webp', label: 'hero-family (painel)', blend: false, panel: true },
           ].map((item) => (
             <figure key={item.src} style={{ margin: 0, background: 'var(--color-surface)', border: '2px solid var(--color-border)', borderRadius: 'var(--radius-card)', padding: 'var(--space-3)', boxShadow: 'var(--shadow-1)' }}>
-              <div style={{ background: 'var(--color-illustration-bg)', borderRadius: 12, padding: 8, display: 'flex', justifyContent: 'center', border: '1px solid var(--color-border)' }}>
-                <Image src={item.src} alt={item.label} width={180} height={140} style={{ display: 'block', maxWidth: '100%', height: 'auto' }} />
+              <div style={{ background: 'var(--color-illustration-bg)', borderRadius: 12, padding: item.panel ? 0 : 8, display: 'flex', justifyContent: 'center', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
+                <Image src={item.src} alt={item.label} width={180} height={140} style={{ display: 'block', maxWidth: '100%', height: 'auto', mixBlendMode: item.blend ? 'multiply' : 'normal', borderRadius: item.panel ? 10 : 0 }} />
               </div>
               <figcaption style={{ fontSize: 'var(--text-xs)', marginTop: 8, color: 'var(--color-text-muted)' }}>{item.label}</figcaption>
             </figure>
