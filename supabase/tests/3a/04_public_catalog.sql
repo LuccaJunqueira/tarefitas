@@ -63,10 +63,11 @@ select is_empty(
       'begin_child_login', 'finish_child_login', 'revoke_child_sessions',
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'complete_child_invite',
-      'reset_child_pin', 'revoke_child_pending_invite'
+      'reset_child_pin', 'revoke_child_pending_invite',
+      'get_weekly_panel', 'archive_child', 'restore_child'
     )
   $$,
-  'public nao tem funcao fora das trinta e seis conhecidas'
+  'public nao tem funcao fora das trinta e nove conhecidas'
 );
 
 select is_empty(
@@ -79,13 +80,14 @@ select is_empty(
       'begin_child_login', 'finish_child_login', 'revoke_child_sessions',
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'complete_child_invite',
-      'reset_child_pin', 'revoke_child_pending_invite'
+      'reset_child_pin', 'revoke_child_pending_invite',
+      'get_weekly_panel', 'archive_child', 'restore_child'
     ]) as t
     where not exists (
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as trinta e seis funcoes conhecidas existem em public'
+  'as trinta e nove funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -111,7 +113,8 @@ select is_empty(
         'health', 'apply_generation_plan', 'delete_untouched',
         'create_task', 'apply_task_edit', 'archive_task',
         'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
-      'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite'
+      'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
+      'get_weekly_panel', 'archive_child', 'restore_child'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
@@ -124,7 +127,8 @@ select is_empty(
       'health', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
         'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
-      'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite'
+      'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
+      'get_weekly_panel', 'archive_child', 'restore_child'
     ]) as t
     where not exists (
       select 1
@@ -133,7 +137,7 @@ select is_empty(
         and has_function_privilege('authenticated', f.oid, 'EXECUTE')
     )
   $$,
-  'authenticated executa as trinta funcoes de public'
+  'authenticated executa as trinta e tres funcoes de public'
 );
 
 -- ---------------------------------------------------------------------------
@@ -192,14 +196,15 @@ select is_empty(
       'begin_child_login', 'finish_child_login', 'revoke_child_sessions',
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'complete_child_invite',
-      'reset_child_pin', 'revoke_child_pending_invite'
+      'reset_child_pin', 'revoke_child_pending_invite',
+      'get_weekly_panel', 'archive_child', 'restore_child'
     )
       and (
         not f.prosecdef
         or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
       )
   $$,
-  'as trinta e cinco funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
+  'as trinta e oito funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
 );
 
 select ok(
