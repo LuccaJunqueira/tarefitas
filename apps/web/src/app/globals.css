@@ -46,3 +46,33 @@ body {
   font-size: var(--text-body);
   line-height: var(--line-height-body);
 }
+
+/* Layout dos pais: deixa espaço para a navegação flutuante fixa no rodapé. */
+.tf-parent-main {
+  display: block;
+  padding-bottom: calc(var(--target-min) + var(--space-6));
+}
+.tf-parent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-border);
+}
+
+/* Painel da semana: sete colunas no desktop; abaixo de 768 px, um dia por vez com DayToggle. */
+.tf-week-desktop {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: start;
+}
+.tf-week-mobile { display: none; }
+
+@media (max-width: 767px) {
+  .tf-week-desktop { display: none; }
+  .tf-week-mobile { display: block; }
+  .tf-parent-header { padding: var(--space-3) var(--space-4); }
+}
