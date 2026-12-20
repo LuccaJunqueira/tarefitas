@@ -1,6 +1,8 @@
 ﻿export const APP_NAME = 'Tarefitas';
 
 export const PARENT_HOME_PATH = '/painel';
+export const TASKS_PATH = '/tarefas';
+export const CHILDREN_PATH = '/criancas';
 export const CHILD_HOME_PATH = '/meu-dia';
 
 export const LOGIN_PATH = '/entrar';
@@ -22,6 +24,10 @@ export function isParentPath(pathname: string) {
     pathname === PARENT_HOME_PATH ||
     pathname.startsWith('/painel') ||
     pathname.startsWith('/filho/') ||
+    pathname === TASKS_PATH ||
+    pathname.startsWith(`${TASKS_PATH}/`) ||
+    pathname === CHILDREN_PATH ||
+    pathname.startsWith(`${CHILDREN_PATH}/`) ||
     pathname === FAMILY_SETUP_PATH ||
     pathname.startsWith('/familia')
   );

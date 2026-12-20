@@ -68,3 +68,7 @@ export { EmptyState } from './components/EmptyState';
 export type { EmptyStateProps } from './components/EmptyState';
 export { LogoSymbol } from './components/LogoSymbol';
 export type { LogoSymbolProps } from './components/LogoSymbol';
+export { Avatar } from './components/Avatar';
+export type { AvatarProps } from './components/Avatar';
+export { FloatingNav } from './components/FloatingNav';
+export type { FloatingNavItem, FloatingNavProps } from './components/FloatingNav';

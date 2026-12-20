@@ -308,3 +308,61 @@
 .tf-empty-state__title { margin: 0; font-size: var(--text-xl); line-height: 1.3; }
 .tf-empty-state__desc { margin: 0; color: var(--color-text-muted); max-width: 32rem; }
 .tf-empty-state__action { margin-top: var(--space-2); }
+
+/* Avatar (Etapa 6): iniciais, sem imagem e sem upload. */
+.tf-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+/* Navegação flutuante dos pais (Etapa 6): fixed no rodapé, alvos grandes e sem depender de JS. */
+.tf-floating-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  background: var(--color-surface);
+  border-top: 2px solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.tf-floating-nav__list {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 72rem;
+}
+.tf-floating-nav__item { flex: 1 1 0; }
+.tf-floating-nav__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-1);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+.tf-floating-nav__link:hover { color: var(--color-primary); }
+.tf-floating-nav__link--active {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tf-floating-nav__icon { display: inline-flex; }
