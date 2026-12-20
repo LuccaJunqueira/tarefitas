@@ -21,6 +21,7 @@ export function isParentPath(pathname: string) {
   return (
     pathname === PARENT_HOME_PATH ||
     pathname.startsWith('/painel') ||
+    pathname.startsWith('/filho/') ||
     pathname === FAMILY_SETUP_PATH ||
     pathname.startsWith('/familia')
   );
