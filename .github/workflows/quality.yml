@@ -44,6 +44,9 @@ jobs:
         run: npm run test:sp -- --runInBand
 
       - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fake_ci_build_only
         run: npm run build
 
       - name: Boundaries

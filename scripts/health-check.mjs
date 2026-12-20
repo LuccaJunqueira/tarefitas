@@ -32,14 +32,14 @@ try {
     body: '{}',
   });
 } catch (error) {
-  console.error(`Falha de rede ao chamar health(): ${error.message}`);
+  console.error(`Falha de rede ao chamar health() (${endpoint}): ${error.message}. Verifique se o projeto Supabase esta ativo (nao pausado) e se SUPABASE_URL esta correta.`);
   process.exit(1);
 }
 
 const body = await response.text();
 
 if (!response.ok) {
-  console.error(`health() respondeu HTTP ${response.status}: ${body.slice(0, 200)}`);
+  console.error(`health() respondeu HTTP ${response.status} em ${endpoint}: ${body.slice(0, 200)}. Verifique se o projeto esta ativo (nao pausado) e se URL/chave publishable estao corretas.`);
   process.exit(1);
 }
 
