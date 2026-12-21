@@ -16,6 +16,7 @@ import {
   type WaitReason,
 } from '../domain/occurrence.js';
 import {
+  computeBalance,
   parentPointsFor,
   computeRanking,
   type ParentPointAction,
@@ -127,7 +128,11 @@ type Rule = SqlMarker & {
   readonly kind: string;
   readonly action?: ParentPointAction;
   readonly base?: number;
+  readonly granted?: number;
+  readonly spent?: number;
   readonly expected?: number | boolean;
+  readonly expectedBalance?: number;
+  readonly expectedRanking?: number;
   readonly expectedRemainingMs?: number;
   readonly fixture?: FixtureName;
   readonly recurrence?: Recurrence;
@@ -514,6 +519,17 @@ function checkRule(rule: Rule): void {
       expect(ranking[0]?.points).toBe(rule.expected);
       return;
     }
+    case 'pointsAdjustment': {
+      const entry = {
+        childId,
+        status: 'aprovada' as const,
+        pointsBase: rule.base ?? 0,
+        pointsGranted: rule.granted ?? 0,
+      };
+      expect(computeBalance([entry], rule.spent ?? 0)).toBe(rule.expectedBalance);
+      expect(computeRanking([entry])[0]?.points).toBe(rule.expectedRanking);
+      return;
+    }
     default:
       throw new Error(`Regra desconhecida: ${rule.kind}`);
   }
@@ -555,8 +571,8 @@ describe('contrato occurrence-transitions.v1.json', () => {
     expect(contract.cases).toHaveLength(40);
     expect(cases).toEqual({ mandatory: 37, retry: 2, 'n/a': 1 });
     expect(cases.mandatory + cases.retry).toBe(39);
-    expect(contract.rules).toHaveLength(14);
-    expect(count(contract.rules)).toEqual({ mandatory: 11, retry: 0, 'n/a': 3 });
+    expect(contract.rules).toHaveLength(15);
+    expect(count(contract.rules)).toEqual({ mandatory: 12, retry: 0, 'n/a': 3 });
   });
 
   it('marca os ids que dependem de comportamento SQL', () => {

@@ -386,6 +386,15 @@
         { "status": "cancelada", "pointsBase": 100, "pointsGranted": 100 }
       ],
       "expected": 15
+    },
+    {
+      "id": "pontos/ajuste/saldo-concedido-ranking-base",
+      "kind": "pointsAdjustment",
+      "base": 24,
+      "granted": 12,
+      "spent": 0,
+      "expectedBalance": 12,
+      "expectedRanking": 24
     }
   ]
 }

@@ -93,7 +93,7 @@ if (cases.length !== 40 || !sameCounts(caseCounts, { mandatory: 37, retry: 2, 'n
   errors.push(`casos fora do contrato: ${cases.length} (${JSON.stringify(caseCounts)})`);
 }
 
-if (rules.length !== 14 || !sameCounts(ruleCounts, { mandatory: 11, retry: 0, 'n/a': 3 })) {
+if (rules.length !== 15 || !sameCounts(ruleCounts, { mandatory: 12, retry: 0, 'n/a': 3 })) {
   errors.push(`regras fora do contrato: ${rules.length} (${JSON.stringify(ruleCounts)})`);
 }
 

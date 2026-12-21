@@ -74,8 +74,24 @@ describe('Ranking e saldo', () => {
     expect(() => computeBalance(entries, -1)).toThrow(DomainError);
   });
 
+  it('ajuste ao aprovar: ranking segue base e saldo segue concedido', () => {
+    const adjusted = [
+      { childId: childA, status: 'aprovada', pointsBase: 24, pointsGranted: 12 },
+      { childId: childB, status: 'aprovada', pointsBase: 24, pointsGranted: 24 },
+    ];
+
+    expect(computeRanking(adjusted)).toEqual([
+      { childId: childA, points: 24 },
+      { childId: childB, points: 24 },
+    ]);
+    const adjustedA = adjusted[0]!;
+    expect(computeBalance([adjustedA], 0)).toBe(12);
+    expect(computeBalance([adjustedA], 24)).toBe(0);
+  });
+
   it('legenda nasce da mesma regra', () => {
     expect(rankingLegend()).toContain(RANKING_RULE.countedStatus);
     expect(rankingLegend()).toContain('responsaveis nao entram');
   });
 });
+
