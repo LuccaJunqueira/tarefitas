@@ -565,7 +565,7 @@ isOneToOne: false
 { Args: { "p_create": (string)[],"p_edits": Json,"p_remove": (string)[],"p_template_id": string,"p_update": (string)[],"p_version_id": string }; Returns: Json
                            },
 "approve":
-{ Args: { "p_occurrence_id": string }; Returns: Json
+      { Args: { "p_occurrence_id": string; "p_points_granted"?: number | null }; Returns: Json
                            },
 "archive_child":
 { Args: { "p_child_id": string }; Returns: Json
