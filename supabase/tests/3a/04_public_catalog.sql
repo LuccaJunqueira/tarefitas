@@ -6,7 +6,7 @@
 -- mesmo commit da migration. Funcoes de extensao (pgTAP) ficam de fora.
 
 begin;
-select plan(15);
+select plan(16);
 
 -- Funcoes de `public` que nao pertencem a extensao. A view temporaria evita
 -- repetir o filtro em cada asserção.
@@ -216,6 +216,20 @@ select ok(
     where f.proname = 'health'
   ),
   'health e SECURITY INVOKER, STABLE e search_path vazio'
+);
+
+-- ---------------------------------------------------------------------------
+-- Assinatura da nova approve (sem overload, segundo argumento opcional)
+-- ---------------------------------------------------------------------------
+
+select is(
+  (
+    select pg_get_function_identity_arguments(f.oid)
+    from test_public_functions f
+    where f.proname = 'approve'
+  ),
+  'p_occurrence_id uuid, p_points_granted integer',
+  'approve tem a assinatura (uuid, integer) sem overload'
 );
 
 -- ---------------------------------------------------------------------------

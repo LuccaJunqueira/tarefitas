@@ -52,7 +52,7 @@ select is(
     select count(*)
     from pg_policies
     where schemaname = 'private'
-      and tablename in ('child_invites', 'child_credentials', 'guardian_invites')
+      and tablename in ('child_invites', 'child_credentials', 'guardian_invites', 'approval_audits')
   ),
   0::bigint,
   'nenhuma tabela de private tem policy (nega tudo)'
@@ -238,7 +238,7 @@ select throws_ok(
 select is_empty(
   $$
     select 1
-    from unnest(array['child_invites', 'child_credentials', 'guardian_invites']) as t
+    from unnest(array['child_invites', 'child_credentials', 'guardian_invites', 'approval_audits']) as t
     where has_table_privilege('anon', 'private.' || t, 'SELECT')
       or has_table_privilege('anon', 'private.' || t, 'INSERT')
       or has_table_privilege('anon', 'private.' || t, 'UPDATE')
@@ -250,7 +250,7 @@ select is_empty(
 select is_empty(
   $$
     select 1
-    from unnest(array['child_invites', 'child_credentials', 'guardian_invites']) as t
+    from unnest(array['child_invites', 'child_credentials', 'guardian_invites', 'approval_audits']) as t
     where has_table_privilege('authenticated', 'private.' || t, 'SELECT')
       or has_table_privilege('authenticated', 'private.' || t, 'INSERT')
       or has_table_privilege('authenticated', 'private.' || t, 'UPDATE')
@@ -262,7 +262,7 @@ select is_empty(
 select is_empty(
   $$
     select 1
-    from unnest(array['child_invites', 'child_credentials', 'guardian_invites']) as t
+    from unnest(array['child_invites', 'child_credentials', 'guardian_invites', 'approval_audits']) as t
     where has_table_privilege('service_role', 'private.' || t, 'SELECT')
       or has_table_privilege('service_role', 'private.' || t, 'INSERT')
       or has_table_privilege('service_role', 'private.' || t, 'UPDATE')
