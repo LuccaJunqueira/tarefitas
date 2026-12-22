@@ -1,15 +1,15 @@
-import type { Occurrence } from '../domain/occurrence.js';
+import type { Occurrence } from '../domain/occurrence';
 import {
   occurrenceFromChoiceGroup,
   occurrenceFromTemplate,
   occurrenceKey,
   reversionPendingOccurrence,
-} from '../domain/occurrence.js';
-import { occurrenceDates } from '../domain/recurrence.js';
-import { ok } from '../domain/result.js';
-import type { CommandContext } from '../domain/transition.js';
-import type { ApplicationDeps } from './ports.js';
-import { OCCURRENCE_WINDOW_DAYS, todayIn, windowEnd } from './util.js';
+} from '../domain/occurrence';
+import { occurrenceDates } from '../domain/recurrence';
+import { ok } from '../domain/result';
+import type { CommandContext } from '../domain/transition';
+import type { ApplicationDeps } from './ports';
+import { OCCURRENCE_WINDOW_DAYS, todayIn, windowEnd } from './util';
 
 export type GenerateOccurrencesResult = {
   readonly created: readonly Occurrence[];

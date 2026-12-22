@@ -1,15 +1,15 @@
-import type { ChoiceGroup } from './choice-group.js';
-import { DomainError } from './errors.js';
-import type { ChildId, FamilyId, OccurrenceId, StepId, TemplateId } from './ids.js';
+import type { ChoiceGroup } from './choice-group';
+import { DomainError } from './errors';
+import type { ChildId, FamilyId, OccurrenceId, StepId, TemplateId } from './ids';
 import {
   type TaskTemplate,
   type TaskVersion,
   type StepOrderMode,
   versionStepOrder,
-} from './task.js';
-import { hasCorrectAnswer, shieldStartsEnabled, type StepKind, type TaskStep } from './steps.js';
-import { createTimer, type Timer } from './timer.js';
-import { daysBetween, type Instant, type LocalDate, type LocalTime } from './time.js';
+} from './task';
+import { hasCorrectAnswer, shieldStartsEnabled, type StepKind, type TaskStep } from './steps';
+import { createTimer, type Timer } from './timer';
+import { daysBetween, type Instant, type LocalDate, type LocalTime } from './time';
 
 export type OccurrenceStatus =
   | 'pendente'

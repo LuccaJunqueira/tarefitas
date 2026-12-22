@@ -1,18 +1,18 @@
-import { createChoiceGroup, type ChoiceGroup } from './choice-group.js';
-import { durationMs } from './duration.js';
-import { id } from './ids.js';
+import { createChoiceGroup, type ChoiceGroup } from './choice-group';
+import { durationMs } from './duration';
+import { id } from './ids';
 import {
   occurrenceFromChoiceGroup,
   occurrenceFromTemplate,
   type Occurrence,
   type OccurrenceStatus,
   type WaitReason,
-} from './occurrence.js';
-import { weeklyRecurrence } from './recurrence.js';
-import { essayStep, quizStep, type TaskStep } from './steps.js';
-import { createTaskTemplate, createTaskVersion, type TaskTemplate, type TaskVersion } from './task.js';
-import { instantFromIso, localDate, type Instant, type LocalDate } from './time.js';
-import type { ActorRole, CommandContext } from './transition.js';
+} from './occurrence';
+import { weeklyRecurrence } from './recurrence';
+import { essayStep, quizStep, type TaskStep } from './steps';
+import { createTaskTemplate, createTaskVersion, type TaskTemplate, type TaskVersion } from './task';
+import { instantFromIso, localDate, type Instant, type LocalDate } from './time';
+import type { ActorRole, CommandContext } from './transition';
 
 export const familyId = id<'FamilyId'>('fam-1');
 export const otherFamilyId = id<'FamilyId'>('fam-2');

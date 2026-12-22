@@ -1,7 +1,7 @@
-import { createTaskTemplate, nextTaskVersion } from '../domain/task.js';
-import { everyNDaysRecurrence, singleRecurrence } from '../domain/recurrence.js';
-import { id } from '../domain/ids.js';
-import { addMs, localDate, localTime } from '../domain/time.js';
+import { createTaskTemplate, nextTaskVersion } from '../domain/task';
+import { everyNDaysRecurrence, singleRecurrence } from '../domain/recurrence';
+import { id } from '../domain/ids';
+import { addMs, localDate, localTime } from '../domain/time';
 import {
   AT,
   TODAY,
@@ -10,14 +10,14 @@ import {
   parentId,
   quizStepId,
   steps,
-} from '../domain/__fixtures__.js';
+} from '../domain/__fixtures__';
 import {
   childContext,
   createBasicTask,
   generate,
   parentContext,
   setup,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 function expectCode(result: { ok: boolean; error?: { code: string } }, code: string): void {
   expect(result.ok).toBe(false);

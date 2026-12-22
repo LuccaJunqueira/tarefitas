@@ -1,9 +1,9 @@
-import { durationMs } from '../domain/duration.js';
-import { DomainError } from '../domain/errors.js';
-import { id } from '../domain/ids.js';
-import { essayStep, quizStep } from '../domain/steps.js';
-import { singleRecurrence, weeklyRecurrence } from '../domain/recurrence.js';
-import { localDate, addMs } from '../domain/time.js';
+import { durationMs } from '../domain/duration';
+import { DomainError } from '../domain/errors';
+import { id } from '../domain/ids';
+import { essayStep, quizStep } from '../domain/steps';
+import { singleRecurrence, weeklyRecurrence } from '../domain/recurrence';
+import { localDate, addMs } from '../domain/time';
 import {
   AT,
   LATER,
@@ -14,15 +14,15 @@ import {
   otherFamilyId,
   parentId,
   quizStepId,
-} from '../domain/__fixtures__.js';
-import { occurrenceFromTemplate, type Occurrence } from '../domain/occurrence.js';
+} from '../domain/__fixtures__';
+import { occurrenceFromTemplate, type Occurrence } from '../domain/occurrence';
 import {
   childContext,
   createBasicTask,
   generate,
   parentContext,
   setup,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 function expectCode(result: { ok: boolean; error?: DomainError }, code: string): void {
   expect(result.ok).toBe(false);

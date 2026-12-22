@@ -7,11 +7,11 @@ import {
   InMemoryOccurrenceRepository,
   InMemoryTaskRepository,
   SequentialIdGenerator,
-} from './fakes.js';
-import { occurrenceFromChoiceGroup, occurrenceFromTemplate } from '../domain/occurrence.js';
-import { id } from '../domain/ids.js';
-import { occurrenceEvent } from '../domain/events.js';
-import { quizStep } from '../domain/steps.js';
+} from './fakes';
+import { occurrenceFromChoiceGroup, occurrenceFromTemplate } from '../domain/occurrence';
+import { id } from '../domain/ids';
+import { occurrenceEvent } from '../domain/events';
+import { quizStep } from '../domain/steps';
 import {
   AT,
   TODAY,
@@ -24,8 +24,8 @@ import {
   steps,
   template,
   version,
-} from '../domain/__fixtures__.js';
-import { localDate } from '../domain/time.js';
+} from '../domain/__fixtures__';
+import { localDate } from '../domain/time';
 
 describe('FakeClock', () => {
   it('devolve, define e avanca o instante', () => {

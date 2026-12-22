@@ -1,7 +1,7 @@
-import { id } from './ids.js';
-import { applyChosenVersion, occurrenceFromChoiceGroup } from './occurrence.js';
-import { planReconciliation } from './reconciliation.js';
-import { date, group, groupOccurrence, occurrence, template, version } from './__fixtures__.js';
+import { id } from './ids';
+import { applyChosenVersion, occurrenceFromChoiceGroup } from './occurrence';
+import { planReconciliation } from './reconciliation';
+import { date, group, groupOccurrence, occurrence, template, version } from './__fixtures__';
 
 const window = { from: date('2026-03-02'), to: date('2026-03-15') };
 

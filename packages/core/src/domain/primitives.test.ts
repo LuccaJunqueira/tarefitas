@@ -1,7 +1,7 @@
-import { DomainError, domainError, isDomainError } from './errors.js';
-import { feedback } from './feedback.js';
-import { attempt, err, isErr, isOk, ok, unwrapOrThrow } from './result.js';
-import { AT, parentId } from './__fixtures__.js';
+import { DomainError, domainError, isDomainError } from './errors';
+import { feedback } from './feedback';
+import { attempt, err, isErr, isOk, ok, unwrapOrThrow } from './result';
+import { AT, parentId } from './__fixtures__';
 
 describe('Result', () => {
   it('cria sucesso e erro e distingue os dois', () => {

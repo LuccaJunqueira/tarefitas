@@ -1,12 +1,12 @@
-import { createApplication, type Application } from './index.js';
-import { createFakeDeps } from './fakes.js';
-import { durationMs } from '../domain/duration.js';
-import { weeklyRecurrence } from '../domain/recurrence.js';
-import type { TaskStep } from '../domain/steps.js';
-import type { Recurrence } from '../domain/recurrence.js';
-import type { TaskDuration } from '../domain/duration.js';
-import type { TaskVersion } from '../domain/task.js';
-import type { LocalTime } from '../domain/time.js';
+import { createApplication, type Application } from './index';
+import { createFakeDeps } from './fakes';
+import { durationMs } from '../domain/duration';
+import { weeklyRecurrence } from '../domain/recurrence';
+import type { TaskStep } from '../domain/steps';
+import type { Recurrence } from '../domain/recurrence';
+import type { TaskDuration } from '../domain/duration';
+import type { TaskVersion } from '../domain/task';
+import type { LocalTime } from '../domain/time';
 import {
   AT,
   TODAY,
@@ -15,8 +15,8 @@ import {
   parentId,
   steps,
   childMemberId,
-} from '../domain/__fixtures__.js';
-import type { CommandContext } from '../domain/transition.js';
+} from '../domain/__fixtures__';
+import type { CommandContext } from '../domain/transition';
 
 export const parentContext: CommandContext = {
   actor: { role: 'parent', memberId: parentId, familyId },

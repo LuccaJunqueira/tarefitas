@@ -1,4 +1,4 @@
-import { DomainError } from './errors.js';
+import { DomainError } from './errors';
 
 export const MIN_DURATION_MS = 10_000;
 export const MAX_DURATION_MS = 2 * 60 * 60 * 1000;

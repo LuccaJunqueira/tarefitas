@@ -1,6 +1,6 @@
-import { DomainError } from './errors.js';
-import type { TaskDuration } from './duration.js';
-import type { Instant } from './time.js';
+import { DomainError } from './errors';
+import type { TaskDuration } from './duration';
+import type { Instant } from './time';
 
 export type TimerState = 'notStarted' | 'running' | 'paused';
 

@@ -1,10 +1,10 @@
-import { DomainError } from '../domain/errors.js';
-import { occurrenceEvent, type OccurrenceEvent } from '../domain/events.js';
-import type { Occurrence } from '../domain/occurrence.js';
-import { err, ok, type Result } from '../domain/result.js';
-import { addDays, localDateOf, type LocalDate } from '../domain/time.js';
-import type { CommandContext, TransitionResult } from '../domain/transition.js';
-import type { ApplicationDeps, OccurrenceResult } from './ports.js';
+import { DomainError } from '../domain/errors';
+import { occurrenceEvent, type OccurrenceEvent } from '../domain/events';
+import type { Occurrence } from '../domain/occurrence';
+import { err, ok, type Result } from '../domain/result';
+import { addDays, localDateOf, type LocalDate } from '../domain/time';
+import type { CommandContext, TransitionResult } from '../domain/transition';
+import type { ApplicationDeps, OccurrenceResult } from './ports';
 
 export function todayIn(deps: ApplicationDeps, timeZone: string): LocalDate {
   return localDateOf(deps.clock.now(), timeZone);

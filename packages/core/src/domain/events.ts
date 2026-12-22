@@ -1,6 +1,6 @@
-import type { Feedback } from './feedback.js';
-import type { EventId, MemberId, OccurrenceId, StepId } from './ids.js';
-import type { Instant } from './time.js';
+import type { Feedback } from './feedback';
+import type { EventId, MemberId, OccurrenceId, StepId } from './ids';
+import type { Instant } from './time';
 
 export type OccurrenceEventType =
   | 'OccurrenceStarted'

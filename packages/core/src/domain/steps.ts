@@ -1,5 +1,5 @@
-import { DomainError } from './errors.js';
-import type { StepId } from './ids.js';
+import { DomainError } from './errors';
+import type { StepId } from './ids';
 
 export type StepKind = 'checklist' | 'quiz' | 'essay';
 

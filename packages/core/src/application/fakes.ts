@@ -1,12 +1,12 @@
-import { answerMatches } from '../domain/answer.js';
-import type { ChoiceGroup } from '../domain/choice-group.js';
-import { id, type ChildId, type ChoiceGroupId, type Id, type TemplateId } from '../domain/ids.js';
-import type { Occurrence } from '../domain/occurrence.js';
-import { isUntouched, occurrenceKey } from '../domain/occurrence.js';
-import type { OccurrenceEvent } from '../domain/events.js';
-import { daysBetween, type Instant, type LocalDate } from '../domain/time.js';
-import type { TaskStep } from '../domain/steps.js';
-import type { TaskTemplate, TaskVersion } from '../domain/task.js';
+import { answerMatches } from '../domain/answer';
+import type { ChoiceGroup } from '../domain/choice-group';
+import { id, type ChildId, type ChoiceGroupId, type Id, type TemplateId } from '../domain/ids';
+import type { Occurrence } from '../domain/occurrence';
+import { isUntouched, occurrenceKey } from '../domain/occurrence';
+import type { OccurrenceEvent } from '../domain/events';
+import { daysBetween, type Instant, type LocalDate } from '../domain/time';
+import type { TaskStep } from '../domain/steps';
+import type { TaskTemplate, TaskVersion } from '../domain/task';
 import type {
   AnswerChecker,
   ChoiceGroupRepository,
@@ -16,7 +16,7 @@ import type {
   OccurrenceRepository,
   ShieldStock,
   TaskRepository,
-} from './ports.js';
+} from './ports';
 
 function inWindow(date: LocalDate, from: LocalDate, to: LocalDate): boolean {
   return daysBetween(from, date) >= 0 && daysBetween(date, to) >= 0;

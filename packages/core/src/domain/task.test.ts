@@ -1,16 +1,16 @@
-import { DomainError } from './errors.js';
-import { durationMs } from './duration.js';
-import { id } from './ids.js';
-import { everyNDaysRecurrence, weeklyRecurrence } from './recurrence.js';
-import { essayStep, quizStep } from './steps.js';
+import { DomainError } from './errors';
+import { durationMs } from './duration';
+import { id } from './ids';
+import { everyNDaysRecurrence, weeklyRecurrence } from './recurrence';
+import { essayStep, quizStep } from './steps';
 import {
   createTaskTemplate,
   createTaskVersion,
   nextTaskVersion,
   versionStepOrder,
   type TaskVersionInput,
-} from './task.js';
-import { localDate, localTime } from './time.js';
+} from './task';
+import { localDate, localTime } from './time';
 import {
   AT,
   TODAY,
@@ -21,7 +21,7 @@ import {
   quizStepId,
   template,
   version,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 function input(overrides: Partial<TaskVersionInput> = {}): TaskVersionInput {
   return {

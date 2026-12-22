@@ -1,16 +1,16 @@
-import { durationMs } from './duration.js';
-import { DomainError, type DomainErrorCode } from './errors.js';
-import { id } from './ids.js';
-import { isUntouched, type Occurrence, type OccurrenceStatus, type OccurrenceStep, type WaitReason } from './occurrence.js';
-import { essayStep } from './steps.js';
-import { createTimer, pauseTimer, startTimer } from './timer.js';
-import { instantFromIso, localDate } from './time.js';
+import { durationMs } from './duration';
+import { DomainError, type DomainErrorCode } from './errors';
+import { id } from './ids';
+import { isUntouched, type Occurrence, type OccurrenceStatus, type OccurrenceStep, type WaitReason } from './occurrence';
+import { essayStep } from './steps';
+import { createTimer, pauseTimer, startTimer } from './timer';
+import { instantFromIso, localDate } from './time';
 import {
   COMMAND_ROLES,
   transition,
   type OccurrenceCommand,
   type TransitionResult,
-} from './transition.js';
+} from './transition';
 import {
   AT,
   LATER,
@@ -26,7 +26,7 @@ import {
   quizStepId,
   steps,
   version,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 function running(overrides: Partial<Occurrence> = {}): Occurrence {
   return occurrence({

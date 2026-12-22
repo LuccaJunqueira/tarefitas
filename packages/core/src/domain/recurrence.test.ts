@@ -1,12 +1,12 @@
-import { DomainError } from './errors.js';
+import { DomainError } from './errors';
 import {
   everyNDaysRecurrence,
   occurrenceDates,
   singleRecurrence,
   weekdayOf,
   weeklyRecurrence,
-} from './recurrence.js';
-import { localDate } from './time.js';
+} from './recurrence';
+import { localDate } from './time';
 
 const day = localDate;
 

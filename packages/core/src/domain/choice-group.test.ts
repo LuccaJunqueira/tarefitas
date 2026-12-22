@@ -1,8 +1,8 @@
-import { createChoiceGroup } from './choice-group.js';
-import { DomainError } from './errors.js';
-import { id } from './ids.js';
-import { weeklyRecurrence } from './recurrence.js';
-import { localTime } from './time.js';
+import { createChoiceGroup } from './choice-group';
+import { DomainError } from './errors';
+import { id } from './ids';
+import { weeklyRecurrence } from './recurrence';
+import { localTime } from './time';
 import {
   AT,
   TODAY,
@@ -14,7 +14,7 @@ import {
   otherTemplateId,
   parentId,
   template,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 function groupInput(overrides: Partial<Parameters<typeof createChoiceGroup>[0]> = {}) {
   return {

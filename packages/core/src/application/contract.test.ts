@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { durationMs } from '../domain/duration.js';
-import type { DomainErrorCode } from '../domain/errors.js';
-import { id } from '../domain/ids.js';
+import { durationMs } from '../domain/duration';
+import type { DomainErrorCode } from '../domain/errors';
+import { id } from '../domain/ids';
 import {
   applyChosenVersion,
   isLate,
@@ -14,20 +14,20 @@ import {
   type OccurrenceStatus,
   type OccurrenceStep,
   type WaitReason,
-} from '../domain/occurrence.js';
+} from '../domain/occurrence';
 import {
   computeBalance,
   parentPointsFor,
   computeRanking,
   type ParentPointAction,
-} from '../domain/points.js';
+} from '../domain/points';
 import {
   everyNDaysRecurrence,
   occurrenceDates,
   weeklyRecurrence,
   type Recurrence,
   type Weekday,
-} from '../domain/recurrence.js';
+} from '../domain/recurrence';
 import {
   createTimer,
   isExpired,
@@ -36,15 +36,15 @@ import {
   resumeTimer,
   startTimer,
   type TimerState,
-} from '../domain/timer.js';
-import { addMs, instantFromIso, localDate } from '../domain/time.js';
-import { quizStep } from '../domain/steps.js';
+} from '../domain/timer';
+import { addMs, instantFromIso, localDate } from '../domain/time';
+import { quizStep } from '../domain/steps';
 import {
   transition,
   type ActorRole,
   type CommandContext,
   type OccurrenceCommand,
-} from '../domain/transition.js';
+} from '../domain/transition';
 import {
   AT,
   TODAY,
@@ -59,7 +59,7 @@ import {
   quizStepId,
   template,
   version,
-} from '../domain/__fixtures__.js';
+} from '../domain/__fixtures__';
 
 type FixtureName =
   | 'pending'

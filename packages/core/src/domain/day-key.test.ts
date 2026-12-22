@@ -1,4 +1,4 @@
-import { dayKey } from './day-key.js';
+import { dayKey } from './day-key';
 
 describe('dayKey', () => {
   // 2026-12-01T02:30:00Z: em Sao Paulo (UTC-3) ainda e 30/11.

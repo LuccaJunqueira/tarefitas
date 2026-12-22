@@ -1,15 +1,15 @@
-import { DomainError } from '../domain/errors.js';
-import type { Feedback } from '../domain/feedback.js';
-import type { Occurrence } from '../domain/occurrence.js';
-import { err } from '../domain/result.js';
-import type { StepId, TemplateId } from '../domain/ids.js';
+import { DomainError } from '../domain/errors';
+import type { Feedback } from '../domain/feedback';
+import type { Occurrence } from '../domain/occurrence';
+import { err } from '../domain/result';
+import type { StepId, TemplateId } from '../domain/ids';
 import {
   transition,
   type CommandContext,
   type OccurrenceCommand,
-} from '../domain/transition.js';
-import type { ApplicationDeps, OccurrenceResult } from './ports.js';
-import { finalize, loadOccurrence } from './util.js';
+} from '../domain/transition';
+import type { ApplicationDeps, OccurrenceResult } from './ports';
+import { finalize, loadOccurrence } from './util';
 
 type Context = { readonly context: CommandContext };
 

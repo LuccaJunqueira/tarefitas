@@ -1,4 +1,4 @@
-import { DomainError } from './errors.js';
+import { DomainError } from './errors';
 import {
   createTimer,
   elapsedMs,
@@ -8,9 +8,9 @@ import {
   remainingMs,
   resumeTimer,
   startTimer,
-} from './timer.js';
-import { durationMs } from './duration.js';
-import { instantFromIso } from './time.js';
+} from './timer';
+import { durationMs } from './duration';
+import { instantFromIso } from './time';
 
 const start = instantFromIso('2026-03-02T12:00:00.000Z');
 const at = (seconds: number) => instantFromIso(`2026-03-02T12:00:${String(seconds).padStart(2, '0')}.000Z`);

@@ -1,4 +1,4 @@
-import type { DomainError } from './errors.js';
+import type { DomainError } from './errors';
 
 /**
  * Resultado explicito: erro de regra e parte do contrato, nao excecao.

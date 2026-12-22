@@ -1,4 +1,4 @@
-import { DomainError } from './errors.js';
+import { DomainError } from './errors';
 
 /**
  * Identificador opaco, com o tipo do dono no nome.

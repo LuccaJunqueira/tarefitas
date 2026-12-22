@@ -1,6 +1,6 @@
-import { durationMs, MAX_DURATION_MS, MIN_DURATION_MS } from './duration.js';
-import { DomainError } from './errors.js';
-import { id } from './ids.js';
+import { durationMs, MAX_DURATION_MS, MIN_DURATION_MS } from './duration';
+import { DomainError } from './errors';
+import { id } from './ids';
 import {
   computeBalance,
   computeRanking,
@@ -8,7 +8,7 @@ import {
   points,
   RANKING_RULE,
   rankingLegend,
-} from './points.js';
+} from './points';
 
 describe('TaskDuration', () => {
   it('aceita os limites de 10 s e 2 h', () => {

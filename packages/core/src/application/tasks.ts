@@ -1,21 +1,21 @@
-import { createChoiceGroup } from '../domain/choice-group.js';
-import { DomainError, isDomainError } from '../domain/errors.js';
+import { createChoiceGroup } from '../domain/choice-group';
+import { DomainError, isDomainError } from '../domain/errors';
 import type {
   ChildId,
   FamilyId,
   TemplateId,
-} from '../domain/ids.js';
+} from '../domain/ids';
 import {
   occurrenceFromTemplate,
   type Occurrence,
-} from '../domain/occurrence.js';
+} from '../domain/occurrence';
 import {
   planReconciliation,
   type ReconciliationPlan,
-} from '../domain/reconciliation.js';
-import { occurrenceDates, type Recurrence } from '../domain/recurrence.js';
-import { err, ok, type Result } from '../domain/result.js';
-import type { TaskStep } from '../domain/steps.js';
+} from '../domain/reconciliation';
+import { occurrenceDates, type Recurrence } from '../domain/recurrence';
+import { err, ok, type Result } from '../domain/result';
+import type { TaskStep } from '../domain/steps';
 import {
   createTaskTemplate,
   createTaskVersion,
@@ -24,17 +24,17 @@ import {
   type TaskTemplate,
   type TaskVersion,
   type TaskVersionEdits,
-} from '../domain/task.js';
-import type { CommandContext } from '../domain/transition.js';
-import type { LocalDate, LocalTime } from '../domain/time.js';
-import type { TaskDuration } from '../domain/duration.js';
-import type { ApplicationDeps } from './ports.js';
+} from '../domain/task';
+import type { CommandContext } from '../domain/transition';
+import type { LocalDate, LocalTime } from '../domain/time';
+import type { TaskDuration } from '../domain/duration';
+import type { ApplicationDeps } from './ports';
 import {
   OCCURRENCE_WINDOW_DAYS,
   requireParentInFamily,
   todayIn,
   windowEnd,
-} from './util.js';
+} from './util';
 
 function asResult<T>(operation: () => T): Result<T> {
   try {

@@ -1,12 +1,12 @@
-import type { ChildId, OccurrenceId } from './ids.js';
+import type { ChildId, OccurrenceId } from './ids';
 import {
   isUntouched,
   reversionPendingOccurrence,
   type Occurrence,
   type OccurrenceSource,
-} from './occurrence.js';
-import type { TaskVersion } from './task.js';
-import { daysBetween, type LocalDate } from './time.js';
+} from './occurrence';
+import type { TaskVersion } from './task';
+import { daysBetween, type LocalDate } from './time';
 
 export type ReconciliationWindow = {
   readonly from: LocalDate;

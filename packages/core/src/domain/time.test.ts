@@ -1,4 +1,4 @@
-import { DomainError } from './errors.js';
+import { DomainError } from './errors';
 import {
   addDays,
   compareLocalDates,
@@ -14,7 +14,7 @@ import {
   localTime,
   msBetween,
   addMs,
-} from './time.js';
+} from './time';
 
 describe('Instant', () => {
   it('converte para Date e ISO sem perder o instante', () => {

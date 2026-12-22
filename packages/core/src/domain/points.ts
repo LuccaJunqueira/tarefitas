@@ -1,5 +1,5 @@
-import { DomainError } from './errors.js';
-import type { ChildId } from './ids.js';
+import { DomainError } from './errors';
+import type { ChildId } from './ids';
 
 export function points(value: number): number {
   if (!Number.isInteger(value) || value < 0) {

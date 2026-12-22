@@ -1,5 +1,5 @@
-import { DomainError } from './errors.js';
-import { addDays, daysBetween, type LocalDate, localDate } from './time.js';
+import { DomainError } from './errors';
+import { addDays, daysBetween, type LocalDate, localDate } from './time';
 
 export type Weekday = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
 

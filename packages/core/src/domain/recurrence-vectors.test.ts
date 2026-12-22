@@ -7,8 +7,8 @@ import {
   weeklyRecurrence,
   type Recurrence,
   type Weekday,
-} from './recurrence.js';
-import { localDate } from './time.js';
+} from './recurrence';
+import { localDate } from './time';
 
 type VectorRecurrence =
   | { readonly kind: 'single'; readonly dueDate: string }

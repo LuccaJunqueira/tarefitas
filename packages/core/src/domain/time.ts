@@ -1,5 +1,5 @@
-import { dayKey } from './day-key.js';
-import { DomainError } from './errors.js';
+import { dayKey } from './day-key';
+import { DomainError } from './errors';
 
 /**
  * Instante absoluto em UTC, em milissegundos desde 1970.

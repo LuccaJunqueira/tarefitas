@@ -1,16 +1,16 @@
-import { createChoiceGroup } from './choice-group.js';
-import { durationMs } from './duration.js';
-import { DomainError } from './errors.js';
-import { id } from './ids.js';
-import { weeklyRecurrence } from './recurrence.js';
+import { createChoiceGroup } from './choice-group';
+import { durationMs } from './duration';
+import { DomainError } from './errors';
+import { id } from './ids';
+import { weeklyRecurrence } from './recurrence';
 import {
   checklistStep,
   essayStep,
   quizStep,
   toChildVisibleStep,
   type QuizStep,
-} from './steps.js';
-import { createTaskVersion, nextTaskVersion } from './task.js';
+} from './steps';
+import { createTaskVersion, nextTaskVersion } from './task';
 import {
   childId,
   date,
@@ -24,7 +24,7 @@ import {
   templateId,
   version,
   versionId,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 describe('etapas', () => {
   it('checklist exige itens unicos e nao vazios', () => {

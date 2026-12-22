@@ -3,14 +3,14 @@ import {
   type Occurrence,
   type OccurrenceStatus,
   type WaitReason,
-} from './occurrence.js';
-import { DomainError, isDomainError, type DomainErrorCode } from './errors.js';
-import type { Feedback } from './feedback.js';
-import { occurrenceEvent, type OccurrenceEvent, type OccurrenceEventType } from './events.js';
-import type { ChildId, FamilyId, MemberId, StepId } from './ids.js';
-import { isExpired, pauseTimer, resumeTimer, startTimer, grantMoreTime } from './timer.js';
-import type { Instant } from './time.js';
-import type { TaskVersion } from './task.js';
+} from './occurrence';
+import { DomainError, isDomainError, type DomainErrorCode } from './errors';
+import type { Feedback } from './feedback';
+import { occurrenceEvent, type OccurrenceEvent, type OccurrenceEventType } from './events';
+import type { ChildId, FamilyId, MemberId, StepId } from './ids';
+import { isExpired, pauseTimer, resumeTimer, startTimer, grantMoreTime } from './timer';
+import type { Instant } from './time';
+import type { TaskVersion } from './task';
 
 export type ActorRole = 'parent' | 'child';
 

@@ -1,5 +1,5 @@
-import { DomainError } from './errors.js';
-import { id } from './ids.js';
+import { DomainError } from './errors';
+import { id } from './ids';
 import {
   applyChosenVersion,
   isLate,
@@ -10,10 +10,10 @@ import {
   occurrenceStepOf,
   reversionPendingOccurrence,
   reversionPendingOccurrences,
-} from './occurrence.js';
-import { essayStep, quizStep, type QuizStep } from './steps.js';
-import { durationMs } from './duration.js';
-import { localDate, localTime } from './time.js';
+} from './occurrence';
+import { essayStep, quizStep, type QuizStep } from './steps';
+import { durationMs } from './duration';
+import { localDate, localTime } from './time';
 import {
   AT,
   date,
@@ -28,7 +28,7 @@ import {
   template,
   version,
   versionId,
-} from './__fixtures__.js';
+} from './__fixtures__';
 
 describe('Occurrence a partir de template', () => {
   it('copia dados da versao e inicia o escudo da etapa', () => {

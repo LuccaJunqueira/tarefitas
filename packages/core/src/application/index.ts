@@ -1,16 +1,16 @@
-export * from './ports.js';
-export * from './fakes.js';
-export * from './util.js';
-export * from './occurrence-commands.js';
-export * from './tasks.js';
-export * from './generation.js';
-export * from './queries.js';
+export * from './ports';
+export * from './fakes';
+export * from './util';
+export * from './occurrence-commands';
+export * from './tasks';
+export * from './generation';
+export * from './queries';
 
-import { createGenerationUseCases } from './generation.js';
-import { createOccurrenceCommands } from './occurrence-commands.js';
-import type { ApplicationDeps } from './ports.js';
-import { createQueriesUseCases } from './queries.js';
-import { createTaskUseCases } from './tasks.js';
+import { createGenerationUseCases } from './generation';
+import { createOccurrenceCommands } from './occurrence-commands';
+import type { ApplicationDeps } from './ports';
+import { createQueriesUseCases } from './queries';
+import { createTaskUseCases } from './tasks';
 
 /**
  * Monta todos os casos de uso com as portas injetadas.

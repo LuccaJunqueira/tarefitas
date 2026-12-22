@@ -1,8 +1,8 @@
-import { DomainError } from './errors.js';
-import type { ChildId, ChoiceGroupId, FamilyId, MemberId, TemplateId } from './ids.js';
-import { assertRecurrence, type Recurrence } from './recurrence.js';
-import type { TaskTemplate } from './task.js';
-import { type Instant, type LocalDate, type LocalTime, localDate, localTime } from './time.js';
+import { DomainError } from './errors';
+import type { ChildId, ChoiceGroupId, FamilyId, MemberId, TemplateId } from './ids';
+import { assertRecurrence, type Recurrence } from './recurrence';
+import type { TaskTemplate } from './task';
+import { type Instant, type LocalDate, type LocalTime, localDate, localTime } from './time';
 
 /**
  * "Eu escolho": um grupo de 1 a 3 tarefas do mesmo responsavel e da mesma

@@ -1,17 +1,17 @@
-import { DomainError } from '../domain/errors.js';
-import type { ChildId } from '../domain/ids.js';
-import { isLate, type Occurrence } from '../domain/occurrence.js';
+import { DomainError } from '../domain/errors';
+import type { ChildId } from '../domain/ids';
+import { isLate, type Occurrence } from '../domain/occurrence';
 import {
   computeBalance,
   computeRanking,
   type RankableOccurrence,
-} from '../domain/points.js';
-import { err, ok } from '../domain/result.js';
-import { addDays, type LocalDate } from '../domain/time.js';
-import { isExpired } from '../domain/timer.js';
-import type { CommandContext } from '../domain/transition.js';
-import type { ApplicationDeps } from './ports.js';
-import { todayIn, windowEnd } from './util.js';
+} from '../domain/points';
+import { err, ok } from '../domain/result';
+import { addDays, type LocalDate } from '../domain/time';
+import { isExpired } from '../domain/timer';
+import type { CommandContext } from '../domain/transition';
+import type { ApplicationDeps } from './ports';
+import { todayIn, windowEnd } from './util';
 
 export type OccurrenceView = {
   readonly occurrence: Occurrence;

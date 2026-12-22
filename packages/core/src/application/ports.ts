@@ -1,17 +1,17 @@
-import type { ChoiceGroup } from '../domain/choice-group.js';
-import type { Occurrence } from '../domain/occurrence.js';
+import type { ChoiceGroup } from '../domain/choice-group';
+import type { Occurrence } from '../domain/occurrence';
 import type {
   ChildId,
   ChoiceGroupId,
   FamilyId,
   Id,
   TemplateId,
-} from '../domain/ids.js';
-import type { Result } from '../domain/result.js';
-import type { TaskStep } from '../domain/steps.js';
-import type { TaskTemplate, TaskVersion } from '../domain/task.js';
-import type { Instant, LocalDate } from '../domain/time.js';
-import type { CommandContext } from '../domain/transition.js';
+} from '../domain/ids';
+import type { Result } from '../domain/result';
+import type { TaskStep } from '../domain/steps';
+import type { TaskTemplate, TaskVersion } from '../domain/task';
+import type { Instant, LocalDate } from '../domain/time';
+import type { CommandContext } from '../domain/transition';
 
 /**
  * Relogio injetado: o dominio nunca le `Date.now()` nem o fuso do processo.

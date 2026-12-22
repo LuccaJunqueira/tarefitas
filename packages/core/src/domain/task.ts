@@ -1,10 +1,10 @@
-import { DomainError } from './errors.js';
-import { durationMs, type TaskDuration } from './duration.js';
-import type { ChildId, FamilyId, MemberId, StepId, TaskVersionId, TemplateId } from './ids.js';
-import { points } from './points.js';
-import { assertRecurrence, type Recurrence } from './recurrence.js';
-import { hasCorrectAnswer, type TaskStep } from './steps.js';
-import { type Instant, type LocalDate, type LocalTime, localDate, localTime } from './time.js';
+import { DomainError } from './errors';
+import { durationMs, type TaskDuration } from './duration';
+import type { ChildId, FamilyId, MemberId, StepId, TaskVersionId, TemplateId } from './ids';
+import { points } from './points';
+import { assertRecurrence, type Recurrence } from './recurrence';
+import { hasCorrectAnswer, type TaskStep } from './steps';
+import { type Instant, type LocalDate, type LocalTime, localDate, localTime } from './time';
 
 export type StepOrderMode = 'fixed' | 'child';
 
