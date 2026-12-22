@@ -26,7 +26,8 @@
     "test:contract": "node scripts/check-contract-coverage.mjs",
     "health": "node --env-file-if-exists=apps/web/.env.local --env-file-if-exists=.env.local scripts/health-check.mjs",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build -o build/storybook"
+    "build-storybook": "storybook build -o build/storybook",
+    "types": "node scripts/gen-types.mjs"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "10.6.10",
