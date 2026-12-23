@@ -64,10 +64,12 @@ select is_empty(
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'complete_child_invite',
       'reset_child_pin', 'revoke_child_pending_invite',
-      'get_weekly_panel', 'archive_child', 'restore_child'
+      'get_weekly_panel', 'archive_child', 'restore_child',
+      'load_demo_seed', 'clear_demo_seed',
+      'load_demo_seed', 'clear_demo_seed'
     )
   $$,
-  'public nao tem funcao fora das trinta e nove conhecidas'
+  'public nao tem funcao fora das quarenta e uma conhecidas'
 );
 
 select is_empty(
@@ -87,7 +89,7 @@ select is_empty(
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as trinta e nove funcoes conhecidas existem em public'
+  'as quarenta e uma funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -114,7 +116,9 @@ select is_empty(
         'create_task', 'apply_task_edit', 'archive_task',
         'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
-      'get_weekly_panel', 'archive_child', 'restore_child'
+      'get_weekly_panel', 'archive_child', 'restore_child',
+      'load_demo_seed', 'clear_demo_seed',
+      'load_demo_seed', 'clear_demo_seed'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
@@ -137,7 +141,7 @@ select is_empty(
         and has_function_privilege('authenticated', f.oid, 'EXECUTE')
     )
   $$,
-  'authenticated executa as trinta e tres funcoes de public'
+  'authenticated executa as trinta e cinco funcoes de public'
 );
 
 -- ---------------------------------------------------------------------------
