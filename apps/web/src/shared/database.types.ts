@@ -32,6 +32,7 @@ export type Database = {
           display_name: string;
           family_id: string;
           id: string;
+          is_demo: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -43,6 +44,7 @@ export type Database = {
           display_name: string;
           family_id: string;
           id?: string;
+          is_demo?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -53,6 +55,7 @@ export type Database = {
           display_name?: string;
           family_id?: string;
           id?: string;
+          is_demo?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -109,6 +112,7 @@ export type Database = {
           created_at: string;
           family_id: string;
           id: string;
+          is_demo: boolean;
           recurrence_due_date: string | null;
           recurrence_interval_days: number | null;
           recurrence_kind: string;
@@ -124,6 +128,7 @@ export type Database = {
           created_at?: string;
           family_id: string;
           id?: string;
+          is_demo?: boolean;
           recurrence_due_date?: string | null;
           recurrence_interval_days?: number | null;
           recurrence_kind: string;
@@ -138,6 +143,7 @@ export type Database = {
           created_at?: string;
           family_id?: string;
           id?: string;
+          is_demo?: boolean;
           recurrence_due_date?: string | null;
           recurrence_interval_days?: number | null;
           recurrence_kind?: string;
@@ -893,6 +899,7 @@ export type Database = {
           created_at: string;
           family_id: string;
           id: string;
+          is_demo: boolean;
           responsible_id: string;
         };
         ComputedFields: never;
@@ -902,6 +909,7 @@ export type Database = {
           created_at?: string;
           family_id: string;
           id?: string;
+          is_demo?: boolean;
           responsible_id: string;
         };
         Update: {
@@ -910,6 +918,7 @@ export type Database = {
           created_at?: string;
           family_id?: string;
           id?: string;
+          is_demo?: boolean;
           responsible_id?: string;
         };
         Relationships: [
@@ -1104,6 +1113,7 @@ export type Database = {
       };
       cancel: { Args: { p_occurrence_id: string }; Returns: Json };
       choose_option: { Args: { p_occurrence_id: string; p_template_id: string }; Returns: Json };
+      clear_demo_seed: { Args: { p_family_id?: string }; Returns: Json };
       complete_child_invite: {
         Args: {
           p_child_id: string;
@@ -1172,6 +1182,7 @@ export type Database = {
       get_weekly_panel: { Args: { p_child_id: string; p_week_start: string }; Returns: Json };
       grant_more_time: { Args: { p_extra_ms: number; p_occurrence_id: string }; Returns: Json };
       health: { Args: Record<PropertyKey, never>; Returns: Json };
+      load_demo_seed: { Args: { p_family_id?: string }; Returns: Json };
       pause_timer: { Args: { p_occurrence_id: string; p_reason: string }; Returns: Json };
       relaunch: {
         Args: { p_feedback?: string; p_occurrence_id: string; p_step_ids?: string[] };
