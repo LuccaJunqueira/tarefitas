@@ -29,8 +29,9 @@ export async function loadQueuePage(
 
   let occurrences = client
     .from('occurrences')
-    .select(QUEUE_OCCURRENCE_COLUMNS)
-    .eq('status', 'aguardandoResponsavel');
+    .select(`${QUEUE_OCCURRENCE_COLUMNS}, children!inner(archived_at)`)
+    .eq('status', 'aguardandoResponsavel')
+    .is('children.archived_at', null);
 
   if (cursor) {
     if (cursor.submittedAt !== null) {
@@ -193,3 +194,7 @@ export const {
   useGrantMoreTimeMutation,
   useDenyMoreTimeMutation,
 } = tasksApi;
+
+
+
+

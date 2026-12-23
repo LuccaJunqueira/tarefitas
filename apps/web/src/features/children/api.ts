@@ -15,7 +15,7 @@ export const childrenApi = createApi({
           const supabase = createClient();
           const { data, error } = await supabase
             .from('children')
-            .select('id, display_name, avatar_key, archived_at, created_at')
+            .select('id, display_name, avatar_key, archived_at, created_at, is_demo').eq('is_demo', false)
             .order('created_at', { ascending: true });
           return { data: data ? sortChildren(data.map(mapChildRow)) : null, error };
         },
@@ -83,3 +83,4 @@ export const {
   useArchiveChildMutation,
   useRestoreChildMutation,
 } = childrenApi;
+

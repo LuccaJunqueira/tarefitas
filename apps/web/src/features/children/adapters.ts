@@ -6,6 +6,7 @@ type ChildRow = {
   avatar_key: string | null;
   archived_at: string | null;
   created_at: string;
+  is_demo?: boolean;
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -99,3 +100,4 @@ export function mapArchiveResult(value: unknown): ArchiveChildResult | null {
   if (!childId || archived === null) return null;
   return { childId, archived };
 }
+

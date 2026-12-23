@@ -85,8 +85,9 @@ describe('loadQueuePage', () => {
     expect(result.error).toBeNull();
     expect(result.data?.items.map((item) => item.id)).toEqual(['o1']);
     expect(q('occurrences').calls).toEqual([
-      { name: 'select', args: [QUEUE_OCCURRENCE_COLUMNS] },
+      { name: 'select', args: [`${QUEUE_OCCURRENCE_COLUMNS}, children!inner(archived_at)`] },
       { name: 'eq', args: ['status', 'aguardandoResponsavel'] },
+      { name: 'is', args: ['children.archived_at', null] },
       { name: 'order', args: ['submitted_at', { ascending: true, nullsFirst: false }] },
       { name: 'order', args: ['id', { ascending: true }] },
       { name: 'limit', args: [QUEUE_PAGE_SIZE + 1] },
@@ -126,7 +127,7 @@ describe('loadQueuePage', () => {
     });
     const nullCursor = encodeQueueCursor({ submittedAt: null, id: 'o0' });
     await loadQueuePage({ from: (table: string) => queries[table] } as never, nullCursor);
-    expect(q('occurrences').calls.find((c) => c.name === 'is')?.args).toEqual(['submitted_at', null]);
+    expect(q('occurrences').calls.find((c) => c.name === 'is' && c.args[0] === 'submitted_at')?.args).toEqual(['submitted_at', null]);
     expect(q('occurrences').calls.find((c) => c.name === 'gt')?.args).toEqual(['id', 'o0']);
   });
 
