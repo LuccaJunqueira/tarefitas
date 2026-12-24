@@ -66,10 +66,10 @@ select is_empty(
       'reset_child_pin', 'revoke_child_pending_invite',
       'get_weekly_panel', 'archive_child', 'restore_child',
       'load_demo_seed', 'clear_demo_seed',
-      'load_demo_seed', 'clear_demo_seed'
+      'get_occurrence_timeline'
     )
   $$,
-  'public nao tem funcao fora das quarenta e uma conhecidas'
+  'public nao tem funcao fora das quarenta e duas conhecidas'
 );
 
 select is_empty(
@@ -118,7 +118,7 @@ select is_empty(
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'get_weekly_panel', 'archive_child', 'restore_child',
       'load_demo_seed', 'clear_demo_seed',
-      'load_demo_seed', 'clear_demo_seed'
+      'get_occurrence_timeline'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
