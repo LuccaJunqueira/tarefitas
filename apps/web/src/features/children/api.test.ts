@@ -48,6 +48,15 @@ beforeEach(() => {
 });
 
 describe('childrenApi (exemplos)', () => {
+  it('lista somente criancas reais, mantendo arquivadas para restaurar', async () => {
+    const store = makeStore();
+    queries.children = new FakeQuery({ data: [], error: null });
+    await store.dispatch(childrenApi.endpoints.listChildren.initiate());
+    expect(childrenQuery().calls).toContainEqual(['select', 'id, display_name, avatar_key, archived_at, created_at, is_demo']);
+    expect(childrenQuery().calls).toContainEqual(['eq', 'is_demo', false]);
+    expect(childrenQuery().calls.some((call) => call[0] === 'is' && call[1] === 'archived_at')).toBe(false);
+  });
+
   it('detecta exemplos ativos por RLS sem enviar id de familia', async () => {
     const store = makeStore();
     await store.dispatch(childrenApi.endpoints.hasActiveDemoSeed.initiate());
