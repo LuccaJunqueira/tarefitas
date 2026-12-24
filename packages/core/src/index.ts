@@ -14,5 +14,6 @@ export * from './domain/choice-group';
 export * from './domain/events';
 export * from './domain/spent-time';
 export * from './domain/occurrence';
+export * from './domain/reconciliation';
 export * from './domain/transition';
 export * from './application/index';
