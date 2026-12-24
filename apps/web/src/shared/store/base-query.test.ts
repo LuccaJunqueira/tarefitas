@@ -21,7 +21,7 @@ describe('feedback e erros centralizados', () => {
       'relation "private.step_answer_keys" does not exist',
       'invalid input syntax for type uuid: "12345678-1234-1234-1234-123456789abc"',
       'detail: another family child_id=abc',
-      'sb_publishable_secret_value',
+      'valor_de_token_ficticio',
     ];
     for (const message of technical) {
       expect(friendlyMessage({ message })).toBe('Algo deu errado. Tente de novo.');
