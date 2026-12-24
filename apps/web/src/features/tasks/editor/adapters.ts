@@ -25,6 +25,7 @@ import {
 
 import type {
   CompletedOccurrence,
+  OccurrenceTimeline,
   TaskCatalogItem,
   TaskCommandResult,
   TaskEditPlan,
@@ -660,6 +661,66 @@ export function mapCompletedRow(raw: unknown): CompletedOccurrence | null {
     finishedAt: nullableText(r.finished_at),
     feedback: nullableText(r.feedback),
   };
+}
+
+/** Mapeia `public.get_occurrence_timeline`: so eventos e ajustes auditados. */
+export function mapOccurrenceTimelinePayload(raw: unknown): OccurrenceTimeline | null {
+  const r = asRecord(raw);
+  if (!r || typeof r.occurrenceId !== 'string') return null;
+
+  const events = Array.isArray(r.events)
+    ? r.events
+        .map((item): OccurrenceTimeline['events'][number] | null => {
+          const e = asRecord(item);
+          if (
+            !e ||
+            typeof e.id !== 'string' ||
+            typeof e.type !== 'string' ||
+            typeof e.actorId !== 'string' ||
+            typeof e.at !== 'string'
+          ) {
+            return null;
+          }
+          return {
+            id: e.id,
+            type: e.type,
+            actorId: e.actorId,
+            actorName: text(e.actorName) || 'Responsavel',
+            at: e.at,
+            feedback: nullableText(e.feedback),
+            detail: nullableText(e.detail),
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+    : [];
+
+  const adjustments = Array.isArray(r.adjustments)
+    ? r.adjustments
+        .map((item): OccurrenceTimeline['adjustments'][number] | null => {
+          const a = asRecord(item);
+          if (
+            !a ||
+            typeof a.id !== 'string' ||
+            typeof a.actorId !== 'string' ||
+            typeof a.at !== 'string' ||
+            typeof a.pointsBase !== 'number' ||
+            typeof a.pointsGranted !== 'number'
+          ) {
+            return null;
+          }
+          return {
+            id: a.id,
+            actorId: a.actorId,
+            actorName: text(a.actorName) || 'Responsavel',
+            pointsBase: a.pointsBase,
+            pointsGranted: a.pointsGranted,
+            at: a.at,
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+    : [];
+
+  return { occurrenceId: r.occurrenceId, events, adjustments };
 }
 
 export function encodeCompletedCursor(cursor: { localDate: string; id: string }): string {

@@ -42,6 +42,37 @@ jest.mock('./api', () => ({
       isFetching: false,
     };
   },
+  useGetOccurrenceTimelineQuery: (arg: { occurrenceId: string }) => {
+    timelineCalls.push(arg.occurrenceId);
+    return {
+      data: {
+        occurrenceId: arg.occurrenceId,
+        events: [
+          {
+            id: 'e1',
+            type: 'OccurrenceApproved',
+            actorId: 'p1',
+            actorName: 'Mae',
+            at: '2026-12-22T11:00:00Z',
+            feedback: null,
+            detail: null,
+          },
+        ],
+        adjustments: [
+          {
+            id: 'a1',
+            actorId: 'p1',
+            actorName: 'Mae',
+            pointsBase: 10,
+            pointsGranted: 12,
+            at: '2026-12-22T11:00:00Z',
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    };
+  },
   useCreateTaskMutation: () => [jest.fn(), { isLoading: false }],
   useApplyTaskEditMutation: () => [jest.fn(), { isLoading: false }],
   useArchiveTaskMutation: () => [jest.fn(), { isLoading: false }],
@@ -55,6 +86,7 @@ import type { CompletedOccurrence, TaskCatalogItem, TaskVersionSummary } from '.
 const catalogItems: TaskCatalogItem[] = [];
 const getTaskEditCalls: { templateId: string; skipped: boolean }[] = [];
 const completedHistoryCalls: { cursor: string | null; status: string }[] = [];
+const timelineCalls: string[] = [];
 const versionsByTemplate: Record<string, TaskVersionSummary[]> = {};
 let editItem: TaskCatalogItem | null = null;
 
@@ -155,5 +187,18 @@ describe('Concluidas', () => {
     fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'aprovada' } });
     expect(completedHistoryCalls[2]).toMatchObject({ cursor: null, status: 'aprovada' });
     expect(screen.queryByText('Tarefa o2')).toBeNull();
+  });
+
+  it('abre o detalhe da ocorrencia com eventos e ajuste de pontos por responsavel', () => {
+    timelineCalls.length = 0;
+    render(<CompletedScreen />);
+    expect(timelineCalls).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver detalhe' }));
+    expect(timelineCalls).toEqual(['o1']);
+    expect(screen.getByText('Linha do tempo')).toBeTruthy();
+    expect(screen.getByText(/Pontos ajustados de 10 para 12 por Mae/)).toBeTruthy();
+    expect(screen.getByText(/Aprovada · Mae/)).toBeTruthy();
+    expect(screen.queryByText('Erro:')).toBeNull();
   });
 });

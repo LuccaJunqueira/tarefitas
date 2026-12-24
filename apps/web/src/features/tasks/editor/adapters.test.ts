@@ -16,6 +16,7 @@ import {
   formFromCatalog,
   isUntouchedRow,
   mapCompletedRow,
+  mapOccurrenceTimelinePayload,
   mapTaskCatalogRows,
   mapTaskCommandPayload,
   mapTaskEditPayload,
@@ -320,6 +321,77 @@ describe('editor: catalogo e historico de versoes', () => {
       updated: 2,
     });
     expect(mapTaskCommandPayload(null)).toBeNull();
+  });
+});
+
+describe('editor: timeline do detalhe da ocorrencia', () => {
+  it('mapeia eventos e ajuste de pontos sem campos de resposta ou gabarito', () => {
+    const timeline = mapOccurrenceTimelinePayload({
+      occurrenceId: 'o1',
+      events: [
+        {
+          id: 'e1',
+          type: 'OccurrenceSubmitted',
+          actorId: 'c1',
+          actorName: 'Ana',
+          at: '2026-12-22T10:00:00Z',
+          feedback: null,
+          detail: null,
+        },
+        {
+          id: 'e2',
+          type: 'OccurrenceApproved',
+          actorId: 'p1',
+          actorName: 'Mae',
+          at: '2026-12-22T11:00:00Z',
+          feedback: null,
+          detail: null,
+        },
+      ],
+      adjustments: [
+        {
+          id: 'a1',
+          actorId: 'p1',
+          actorName: 'Mae',
+          pointsBase: 10,
+          pointsGranted: 12,
+          at: '2026-12-22T11:00:00Z',
+        },
+      ],
+      lastAnswer: '5',
+      correctAnswer: '4',
+    });
+    expect(timeline?.occurrenceId).toBe('o1');
+    expect(timeline?.events.map((e) => e.type)).toEqual(['OccurrenceSubmitted', 'OccurrenceApproved']);
+    expect(timeline?.events[1]).toMatchObject({ actorName: 'Mae' });
+    expect(timeline?.adjustments).toEqual([
+      {
+        id: 'a1',
+        actorId: 'p1',
+        actorName: 'Mae',
+        pointsBase: 10,
+        pointsGranted: 12,
+        at: '2026-12-22T11:00:00Z',
+      },
+    ]);
+    expect(JSON.stringify(timeline)).not.toContain('lastAnswer');
+    expect(JSON.stringify(timeline)).not.toContain('correctAnswer');
+  });
+
+  it('descarta itens malformados e devolve listas vazias em vez de undefined', () => {
+    const timeline = mapOccurrenceTimelinePayload({
+      occurrenceId: 'o1',
+      events: [null, { id: 'e1' }],
+      adjustments: [{ id: 'a1' }],
+    });
+    expect(timeline?.events).toEqual([]);
+    expect(timeline?.adjustments).toEqual([]);
+    expect(mapOccurrenceTimelinePayload({ occurrenceId: 'o1' })).toEqual({
+      occurrenceId: 'o1',
+      events: [],
+      adjustments: [],
+    });
+    expect(mapOccurrenceTimelinePayload(null)).toBeNull();
   });
 });
 

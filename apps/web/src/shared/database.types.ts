@@ -1178,6 +1178,7 @@ export type Database = {
         }[];
       };
       get_choice_group_options: { Args: { p_occurrence_id: string }; Returns: Json };
+      get_occurrence_timeline: { Args: { p_occurrence_id: string }; Returns: Json };
       get_task_edit: { Args: { p_template_id: string }; Returns: Json };
       get_weekly_panel: { Args: { p_child_id: string; p_week_start: string }; Returns: Json };
       grant_more_time: { Args: { p_extra_ms: number; p_occurrence_id: string }; Returns: Json };

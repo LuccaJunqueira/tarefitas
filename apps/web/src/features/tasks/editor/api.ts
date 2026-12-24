@@ -7,6 +7,7 @@ import {
   encodeCompletedCursor,
   isUntouchedRow,
   mapCompletedRow,
+  mapOccurrenceTimelinePayload,
   mapTaskCatalogRows,
   mapTaskCommandPayload,
   mapTaskEditPayload,
@@ -16,6 +17,7 @@ import {
 } from './adapters';
 import type {
   CompletedPage,
+  OccurrenceTimeline,
   TaskCatalogItem,
   TaskCommandResult,
   TaskEditPlan,
@@ -287,6 +289,18 @@ export async function loadCompletedPage(
   };
 }
 
+/** Timeline do detalhe da ocorrencia: eventos e auditoria de ajuste de pontos. */
+export async function loadOccurrenceTimeline(
+  client: SupabaseClient,
+  occurrenceId: string,
+): Promise<{ data: OccurrenceTimeline | null; error: QueryError | null }> {
+  const { data, error } = await client.rpc('get_occurrence_timeline', {
+    p_occurrence_id: occurrenceId,
+  });
+  if (error) return { data: null, error: { message: error.message, code: error.code } };
+  return { data: mapOccurrenceTimelinePayload(data), error: null };
+}
+
 export type ApplyTaskEditPayload = {
   readonly args: {
     readonly p_template_id: string;
@@ -358,6 +372,16 @@ export const editorApi = tasksApi.injectEndpoints({
       providesTags: ['History'],
     }),
 
+    getOccurrenceTimeline: builder.query<OccurrenceTimeline, { occurrenceId: string }>({
+      query: ({ occurrenceId }) => ({
+        query: async () => {
+          const result = await loadOccurrenceTimeline(createClient(), occurrenceId);
+          return rpcResult(result.data, result.error);
+        },
+      }),
+      providesTags: ['History'],
+    }),
+
     createTask: builder.mutation<TaskCommandResult | null, CreateTaskArgs>({
       query: (args) => ({
         query: async () => {
@@ -407,6 +431,7 @@ export const {
   useGetTaskEditQuery,
   useGetEditPlanInputsQuery,
   useGetCompletedHistoryQuery,
+  useGetOccurrenceTimelineQuery,
   useCreateTaskMutation,
   useApplyTaskEditMutation,
   useArchiveTaskMutation,

@@ -9,7 +9,8 @@ jest.mock('@/shared/supabase/browser', () => ({
   }),
 }));
 
-import { messageFromError } from '@/shared/store/base-query';
+import { createClient } from '@/shared/supabase/browser';
+import { friendlyMessage, messageFromError } from '@/shared/store/base-query';
 import { makeStore } from '@/shared/store/store';
 import {
   COMPLETED_COLUMNS,
@@ -22,6 +23,7 @@ import {
   editorApi,
   loadCompletedPage,
   loadEditPlanInputs,
+  loadOccurrenceTimeline,
   loadTaskCatalog,
   loadTaskVersions,
 } from './api';
@@ -302,6 +304,57 @@ describe('editor: historico de concluidas com cursor', () => {
 
     const bad = await loadCompletedPage(fakeClient(), { cursor: 'invalid', status: 'todas' });
     expect(messageFromError(bad.error)).toBe('Cursor de pagina invalido.');
+  });
+});
+
+describe('editor: timeline do detalhe da ocorrencia', () => {
+  it('chama get_occurrence_timeline com o id e devolve eventos e ajustes', async () => {
+    rpcs.get_occurrence_timeline = {
+      data: {
+        occurrenceId: 'o1',
+        events: [
+          {
+            id: 'e1',
+            type: 'OccurrenceApproved',
+            actorId: 'p1',
+            actorName: 'Mae',
+            at: '2026-12-22T11:00:00Z',
+            feedback: null,
+            detail: null,
+          },
+        ],
+        adjustments: [
+          {
+            id: 'a1',
+            actorId: 'p1',
+            actorName: 'Mae',
+            pointsBase: 10,
+            pointsGranted: 12,
+            at: '2026-12-22T11:00:00Z',
+          },
+        ],
+      },
+      error: null,
+    };
+    const result = await loadOccurrenceTimeline(createClient(), 'o1');
+    expect(rpcCalls).toContainEqual({
+      name: 'get_occurrence_timeline',
+      args: { p_occurrence_id: 'o1' },
+    });
+    expect(result.error).toBeNull();
+    expect(result.data?.events[0]).toMatchObject({ actorName: 'Mae' });
+    expect(result.data?.adjustments[0]).toMatchObject({ pointsBase: 10, pointsGranted: 12 });
+  });
+
+  it('propaga erro generico sem vazar detalhe tecnico da consulta', async () => {
+    rpcs.get_occurrence_timeline = {
+      data: null,
+      error: { message: 'permission denied for table approval_audits', code: '42501' },
+    };
+    const result = await loadOccurrenceTimeline(createClient(), 'o1');
+    expect(result.data).toBeNull();
+    expect(result.error).toMatchObject({ code: '42501' });
+    expect(friendlyMessage(result.error)).not.toContain('approval_audits');
   });
 });
 

@@ -109,3 +109,30 @@ export type CompletedPage = {
   readonly items: readonly CompletedOccurrence[];
   readonly nextCursor: string | null;
 };
+
+/** Evento da linha do tempo: sem resposta do aluno nem gabarito. */
+export type TimelineEvent = {
+  readonly id: string;
+  readonly type: string;
+  readonly actorId: string;
+  readonly actorName: string;
+  readonly at: string;
+  readonly feedback: string | null;
+  readonly detail: string | null;
+};
+
+/** Ajuste de pontos auditado (original, concedido, quem e quando). */
+export type TimelineAdjustment = {
+  readonly id: string;
+  readonly actorId: string;
+  readonly actorName: string;
+  readonly pointsBase: number;
+  readonly pointsGranted: number;
+  readonly at: string;
+};
+
+export type OccurrenceTimeline = {
+  readonly occurrenceId: string;
+  readonly events: readonly TimelineEvent[];
+  readonly adjustments: readonly TimelineAdjustment[];
+};

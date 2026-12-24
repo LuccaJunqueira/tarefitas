@@ -3,10 +3,30 @@
 import { useMemo, useState } from 'react';
 import { Button, Card, EmptyState, Stack } from '@tarefitas/ui';
 import { useListChildrenQuery } from '@/features/children/api';
-import { useGetCompletedHistoryQuery } from './api';
+import { friendlyMessage } from '@/shared/store/base-query';
+import { useGetCompletedHistoryQuery, useGetOccurrenceTimelineQuery } from './api';
 import { messageFromTaskError } from './messages';
 import type { CompletedFilters } from './api';
 import type { CompletedOccurrence } from './types';
+
+const EVENT_LABELS: Record<string, string> = {
+  OccurrenceStarted: 'Iniciada',
+  StepAnswered: 'Etapa respondida',
+  ShieldUsed: 'Escudo usado',
+  OptionChosen: 'Opção escolhida',
+  StepsReordered: 'Etapas reordenadas',
+  TimerPaused: 'Tempo pausado',
+  TimerResumed: 'Tempo retomado',
+  OccurrenceSubmitted: 'Enviada para revisão',
+  HelpRequested: 'Pedido de ajuda',
+  HelpAnswered: 'Ajuda respondida',
+  MoreTimeRequested: 'Pedido de mais tempo',
+  MoreTimeGranted: 'Mais tempo concedido',
+  MoreTimeDenied: 'Mais tempo negado',
+  OccurrenceRelaunched: 'Relançada',
+  OccurrenceApproved: 'Aprovada',
+  OccurrenceCancelled: 'Cancelada',
+};
 
 function mergeItems(
   current: readonly CompletedOccurrence[],
@@ -16,11 +36,55 @@ function mergeItems(
   return [...current, ...incoming.filter((item) => !seen.has(item.id))];
 }
 
+function OccurrenceTimelineDetail({ occurrenceId }: { occurrenceId: string }) {
+  const timelineQuery = useGetOccurrenceTimelineQuery({ occurrenceId });
+
+  if (timelineQuery.isLoading) return <p role="status">Carregando detalhe...</p>;
+  if (timelineQuery.isError) {
+    return (
+      <p role="alert">
+        Não foi possível carregar o detalhe. {friendlyMessage(timelineQuery.error)}
+      </p>
+    );
+  }
+  const timeline = timelineQuery.data;
+  if (!timeline) return null;
+
+  return (
+    <Stack gap={2} style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
+      <strong>Linha do tempo</strong>
+      {timeline.adjustments.length > 0 ? (
+        <ul style={{ margin: 0, paddingLeft: 18 }}>
+          {timeline.adjustments.map((adjustment) => (
+            <li key={adjustment.id}>
+              Pontos ajustados de {adjustment.pointsBase} para {adjustment.pointsGranted} por{' '}
+              {adjustment.actorName} em {adjustment.at}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {timeline.events.length > 0 ? (
+        <ul style={{ margin: 0, paddingLeft: 18 }}>
+          {timeline.events.map((event) => (
+            <li key={event.id}>
+              {EVENT_LABELS[event.type] ?? event.type} · {event.actorName} · {event.at}
+              {event.feedback ? ` · ${event.feedback}` : ''}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>Sem registros de atividade.</p>
+      )}
+    </Stack>
+  );
+}
+
 export function CompletedScreen() {
   const [status, setStatus] = useState<CompletedFilters['status']>('todas');
   const [childId, setChildId] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [accumulated, setAccumulated] = useState<CompletedOccurrence[]>([]);
+  const [openOccurrenceId, setOpenOccurrenceId] = useState<string | null>(null);
 
   const childrenQuery = useListChildrenQuery();
   const historyQuery = useGetCompletedHistoryQuery({
@@ -40,12 +104,14 @@ export function CompletedScreen() {
     setStatus(next);
     setCursor(null);
     setAccumulated([]);
+    setOpenOccurrenceId(null);
   }
 
   function changeChild(next: string) {
     setChildId(next);
     setCursor(null);
     setAccumulated([]);
+    setOpenOccurrenceId(null);
   }
 
   return (
@@ -105,6 +171,20 @@ export function CompletedScreen() {
                           {item.pointsBase} pontos
                         </p>
                         {item.feedback ? <p style={{ margin: 0 }}>{item.feedback}</p> : null}
+                        <div>
+                          <Button
+                            variant="secondary"
+                            aria-expanded={openOccurrenceId === item.id}
+                            onClick={() =>
+                              setOpenOccurrenceId((current) => (current === item.id ? null : item.id))
+                            }
+                          >
+                            {openOccurrenceId === item.id ? 'Ocultar detalhe' : 'Ver detalhe'}
+                          </Button>
+                        </div>
+                        {openOccurrenceId === item.id ? (
+                          <OccurrenceTimelineDetail occurrenceId={item.id} />
+                        ) : null}
                       </Stack>
                     </Card>
                   </li>
