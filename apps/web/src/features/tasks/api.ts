@@ -95,7 +95,7 @@ export const QUEUE_INVALIDATION_TAGS = ['Queue', 'WeeklyPanel', 'History'] as co
 export const tasksApi = createApi({
   reducerPath: 'tasksApi',
   baseQuery: supabaseBaseQuery,
-  tagTypes: [...QUEUE_INVALIDATION_TAGS],
+  tagTypes: [...QUEUE_INVALIDATION_TAGS, 'TaskCatalog'],
   endpoints: (builder) => ({
     getQueue: builder.query<QueuePage, { cursor: string | null }>({
       query: ({ cursor }) => ({
