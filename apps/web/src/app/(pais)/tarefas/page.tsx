@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Stack } from '@tarefitas/ui';
-import { createClient } from '@/shared/supabase/server';
+import { familyTimeZone } from '@/shared/family-time-zone';
 import { QueueScreen } from '@/features/tasks/queue-screen';
 import { CompletedScreen } from '@/features/tasks/editor/completed-screen';
 import { ManageScreen } from '@/features/tasks/editor/manage-screen';
@@ -9,16 +9,6 @@ import { TAB_ANNOUNCEMENTS, TASK_TAB_LABELS, TASK_TABS, type TaskTab } from '@/f
 function tabFrom(value: string | string[] | undefined): TaskTab {
   const raw = Array.isArray(value) ? value[0] : value;
   return TASK_TABS.includes(raw as TaskTab) ? (raw as TaskTab) : 'aguardando';
-}
-
-async function familyTimeZone(): Promise<string> {
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('families').select('time_zone').single();
-    return typeof data?.time_zone === 'string' && data.time_zone ? data.time_zone : 'UTC';
-  } catch {
-    return 'UTC';
-  }
 }
 
 export default async function TarefasPage({

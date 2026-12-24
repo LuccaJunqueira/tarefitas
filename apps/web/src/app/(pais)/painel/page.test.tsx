@@ -5,6 +5,7 @@ let mockHasDemo = false;
 let mockDemoResult: unknown = { ok: true, seeded: true };
 let mockDemoError: unknown = null;
 let mockAccessError: unknown = null;
+let mockFamilyTimeZone = 'UTC';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
@@ -34,6 +35,12 @@ jest.mock('@/features/children/api', () => ({
   ],
   useArchiveChildMutation: () => [jest.fn(), { isLoading: false }],
   useRestoreChildMutation: () => [jest.fn(), { isLoading: false }],
+}));
+
+jest.mock('@/shared/supabase/server', () => ({
+  createClient: async () => ({
+    from: () => ({ select: () => ({ single: async () => ({ data: { time_zone: mockFamilyTimeZone } }) }) }),
+  }),
 }));
 
 jest.mock('@/shared/supabase/browser', () => ({
@@ -66,17 +73,22 @@ beforeEach(() => {
   mockDemoResult = { ok: true, seeded: true };
   mockDemoError = null;
   mockAccessError = null;
+  mockFamilyTimeZone = 'UTC';
 });
 
+async function renderPage() {
+  return render(await PainelPage());
+}
+
 describe('area dos pais', () => {
-  it('renderiza o painel da familia', () => {
-    render(<PainelPage />);
+  it('renderiza o painel da familia', async () => {
+    await renderPage();
     expect(screen.getByRole('heading', { name: 'Painel da familia' })).toBeTruthy();
     expect(screen.getByText('Ana')).toBeTruthy();
   });
 
   it('carrega exemplos sem enviar id de familia e informa o resultado', async () => {
-    render(<PainelPage />);
+    await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Carregar exemplos' }));
     await waitFor(() => expect(screen.getByText(/Exemplos carregados/)).toBeTruthy());
     expect(mockRpcs).toEqual([{ name: 'load_demo_seed', args: {} }]);
@@ -85,7 +97,7 @@ describe('area dos pais', () => {
   it('oferece remover exemplos quando ja estao carregados', async () => {
     mockHasDemo = true;
     mockDemoResult = { ok: true, cleared: true };
-    render(<PainelPage />);
+    await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Remover exemplos' }));
     await waitFor(() => expect(screen.getByText(/Exemplos removidos/)).toBeTruthy());
     expect(mockRpcs).toEqual([{ name: 'clear_demo_seed', args: {} }]);
@@ -93,14 +105,14 @@ describe('area dos pais', () => {
 
   it('mostra mensagem generica se a carga de exemplos falhar', async () => {
     mockDemoError = { message: 'permissao negada para outra familia' };
-    render(<PainelPage />);
+    await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Carregar exemplos' }));
     await waitFor(() => expect(screen.getByText('Nao foi possivel carregar os exemplos. Tente de novo.')).toBeTruthy());
     expect(screen.queryByText(/outra familia/)).toBeNull();
   });
 
   it('mostra o convite uma vez, com botao copiar', async () => {
-    render(<PainelPage />);
+    await renderPage();
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
@@ -113,7 +125,7 @@ describe('area dos pais', () => {
   });
 
   it('redefine o PIN pela Edge existente e informa o encerramento das sessoes', async () => {
-    render(<PainelPage />);
+    await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Redefinir PIN' }));
     fireEvent.change(screen.getByLabelText('Novo PIN de Ana'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar novo PIN' }));
@@ -124,8 +136,8 @@ describe('area dos pais', () => {
     expect(screen.queryByDisplayValue('1234')).toBeNull();
   });
 
-  it('recusa PIN fora do formato antes de chamar a Edge', () => {
-    render(<PainelPage />);
+  it('recusa PIN fora do formato antes de chamar a Edge', async () => {
+    await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Redefinir PIN' }));
     fireEvent.change(screen.getByLabelText('Novo PIN de Ana'), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar novo PIN' }));
@@ -135,12 +147,29 @@ describe('area dos pais', () => {
 
   it('revoga convite pendente pela Edge e nao revela detalhe do erro', async () => {
     mockAccessError = { message: 'detalhe interno' };
-    render(<PainelPage />);
+    await renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Revogar convite' }));
     await waitFor(() => expect(screen.getByText('Nao foi possivel concluir. Tente de novo.')).toBeTruthy());
     expect(mockInvokes).toEqual([
       { name: 'revoke-child-access', body: { action: 'revoke_invite', child_id: 'c1' } },
     ]);
     expect(screen.queryByText(/detalhe interno/)).toBeNull();
+  });
+
+  it('abre a semana da data local no fuso da familia, nao na data UTC', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-21T02:00:00Z'));
+    try {
+      // SP ainda e domingo (20/12 -> semana de 14/12); UTC ja e segunda (21/12).
+      mockFamilyTimeZone = 'America/Sao_Paulo';
+      const { unmount } = await renderPage();
+      expect(screen.getByRole('link', { name: 'Ver semana' }).getAttribute('href')).toContain('semana=2026-12-14');
+      unmount();
+
+      mockFamilyTimeZone = 'UTC';
+      await renderPage();
+      expect(screen.getByRole('link', { name: 'Ver semana' }).getAttribute('href')).toContain('semana=2026-12-21');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

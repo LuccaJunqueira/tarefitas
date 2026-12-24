@@ -1,19 +1,21 @@
-"use client";
-
-import { useParams, useSearchParams } from 'next/navigation';
 import { PanelScreen } from '@/features/children/panel-screen';
-import { isIsoDate, mondayOf } from '@/features/children/panel-route';
+import { normalizeWeekStart } from '@/features/children/panel-route';
+import { familyTimeZone } from '@/shared/family-time-zone';
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export default function ChildPanelPage() {
-  const params = useParams<{ childId: string }>();
-  const search = useSearchParams();
-  const childId = params.childId;
-  const semana = search.get('semana');
-  const weekStart = isIsoDate(semana) ? mondayOf(semana) : mondayOf(todayIso());
+export default async function ChildPanelPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ childId: string }>;
+  searchParams: Promise<{ semana?: string | string[] | undefined }>;
+}) {
+  const [{ childId }, query, timeZone] = await Promise.all([
+    params,
+    searchParams,
+    familyTimeZone(),
+  ]);
+  const requested = Array.isArray(query.semana) ? query.semana[0] : query.semana;
+  const weekStart = normalizeWeekStart(requested, timeZone);
 
   return <PanelScreen childId={childId} weekStart={weekStart} />;
 }
