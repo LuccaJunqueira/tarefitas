@@ -2,12 +2,21 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { createClient } from '@/shared/supabase/browser';
 import { supabaseBaseQuery } from '@/shared/store/base-query';
 import { mapArchiveResult, mapChildRow, mapWeeklyPanel, sortChildren } from './adapters';
-import type { ArchiveChildResult, ChildSummary, WeeklyPanel } from './types';
+import type { ArchiveChildResult, ChildSummary, DemoSeedResult, WeeklyPanel } from './types';
+
+export const CHILDREN_INVALIDATION_TAGS = [
+  'Children',
+  'WeeklyPanel',
+  'DemoSeed',
+  'Queue',
+  'History',
+  'TaskCatalog',
+] as const;
 
 export const childrenApi = createApi({
   reducerPath: 'childrenApi',
   baseQuery: supabaseBaseQuery,
-  tagTypes: ['Children', 'WeeklyPanel'],
+  tagTypes: [...CHILDREN_INVALIDATION_TAGS],
   endpoints: (builder) => ({
     listChildren: builder.query<ChildSummary[], void>({
       query: () => ({
@@ -45,6 +54,45 @@ export const childrenApi = createApi({
       ],
     }),
 
+    /** Exemplos ativos na familia, detectados por RLS sem id de familia no cliente. */
+    hasActiveDemoSeed: builder.query<boolean, void>({
+      query: () => ({
+        query: async () => {
+          const supabase = createClient();
+          const { data, error } = await supabase
+            .from('children')
+            .select('id')
+            .eq('is_demo', true)
+            .is('archived_at', null)
+            .limit(1);
+          return { data: (data?.length ?? 0) > 0, error };
+        },
+      }),
+      providesTags: ['DemoSeed'],
+    }),
+
+    loadDemoSeed: builder.mutation<DemoSeedResult | null, void>({
+      query: () => ({
+        query: async () => {
+          const supabase = createClient();
+          const { data, error } = await supabase.rpc('load_demo_seed');
+          return { data: data as DemoSeedResult | null, error };
+        },
+      }),
+      invalidatesTags: [...CHILDREN_INVALIDATION_TAGS],
+    }),
+
+    clearDemoSeed: builder.mutation<DemoSeedResult | null, void>({
+      query: () => ({
+        query: async () => {
+          const supabase = createClient();
+          const { data, error } = await supabase.rpc('clear_demo_seed');
+          return { data: data as DemoSeedResult | null, error };
+        },
+      }),
+      invalidatesTags: [...CHILDREN_INVALIDATION_TAGS],
+    }),
+
     archiveChild: builder.mutation<ArchiveChildResult | null, { childId: string }>({
       query: ({ childId }) => ({
         query: async () => {
@@ -57,6 +105,7 @@ export const childrenApi = createApi({
         { type: 'Children', id: 'LIST' },
         { type: 'Children', id: arg.childId },
         { type: 'WeeklyPanel', id: arg.childId },
+        ...CHILDREN_INVALIDATION_TAGS.filter((tag) => tag !== 'Children' && tag !== 'WeeklyPanel'),
       ],
     }),
 
@@ -72,6 +121,7 @@ export const childrenApi = createApi({
         { type: 'Children', id: 'LIST' },
         { type: 'Children', id: arg.childId },
         { type: 'WeeklyPanel', id: arg.childId },
+        ...CHILDREN_INVALIDATION_TAGS.filter((tag) => tag !== 'Children' && tag !== 'WeeklyPanel'),
       ],
     }),
   }),
@@ -80,6 +130,9 @@ export const childrenApi = createApi({
 export const {
   useListChildrenQuery,
   useGetWeeklyPanelQuery,
+  useHasActiveDemoSeedQuery,
+  useLoadDemoSeedMutation,
+  useClearDemoSeedMutation,
   useArchiveChildMutation,
   useRestoreChildMutation,
 } = childrenApi;

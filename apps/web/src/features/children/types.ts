@@ -29,3 +29,5 @@ export type WeeklyPanel = {
 };
 
 export type ArchiveChildResult = { childId: string; archived: boolean };
+
+export type DemoSeedResult = { ok: boolean; seeded?: boolean; cleared?: boolean };
