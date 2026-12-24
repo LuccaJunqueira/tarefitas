@@ -1,4 +1,4 @@
-import { messageFromError } from '@/shared/store/base-query';
+import { friendlyMessage } from '@/shared/store/base-query';
 
 export const TASK_TAB_LABELS = {
   aguardando: 'Aguardando',
@@ -42,7 +42,7 @@ export function messageFromTaskError(error: unknown): string {
   const raw = typeof candidate.message === 'string' ? candidate.message : '';
   const key = code ?? (ERROR_MESSAGES[raw] ? raw : undefined);
   if (key && ERROR_MESSAGES[key]) return ERROR_MESSAGES[key] ?? raw;
-  return messageFromError(error);
+  return friendlyMessage(error);
 }
 
 export const EDITOR_MESSAGES = {

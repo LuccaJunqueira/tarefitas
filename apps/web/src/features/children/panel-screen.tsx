@@ -8,7 +8,7 @@ import { useGetWeeklyPanelQuery, useListChildrenQuery } from './api';
 import { isLateInFamilyZone, OccurrenceRow } from './occurrence-row';
 import { addDaysIso, formatWeekRange, panelPath, todayIsoInTimeZone } from './panel-route';
 import { dayValueFor, WeekColumns } from './week-columns';
-import { messageFromError } from '@/shared/store/base-query';
+import { friendlyMessage } from '@/shared/store/base-query';
 import type { PanelOccurrence } from './types';
 
 function groupOccurrences(items: PanelOccurrence[]) {
@@ -89,7 +89,7 @@ export function PanelScreen({ childId, weekStart }: { childId: string; weekStart
             <Stack direction="row" gap={3} style={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <div>
                 <p style={{ margin: 0, fontWeight: 700 }}>Semana</p>
-                <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>
+                <p aria-live="polite" style={{ margin: 0, color: 'var(--color-text-muted)' }}>
                   {panel.data ? formatWeekRange(panel.data.weekStart, panel.data.weekEnd) : weekStart}
                   {panel.data?.timeZone ? ` · fuso ${panel.data.timeZone}` : ''}
                 </p>
@@ -102,8 +102,8 @@ export function PanelScreen({ childId, weekStart }: { childId: string; weekStart
           </Stack>
         </Card>
 
-        {children.isError ? <p role="alert">Não foi possível carregar as crianças. {messageFromError(children.error)}</p> : null}
-        {panel.isError ? <p role="alert">Não foi possível carregar o painel. {messageFromError(panel.error)}</p> : null}
+        {children.isError ? <p role="alert">Não foi possível carregar as crianças. {friendlyMessage(children.error)}</p> : null}
+        {panel.isError ? <p role="alert">Não foi possível carregar o painel. {friendlyMessage(panel.error)}</p> : null}
 
         {panel.isLoading ? (
           <p role="status">Carregando painel...</p>

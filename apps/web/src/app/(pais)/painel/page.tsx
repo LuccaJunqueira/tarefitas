@@ -14,7 +14,7 @@ import {
   useRestoreChildMutation,
 } from '@/features/children/api';
 import { panelPath } from '@/features/children/panel-route';
-import { messageFromError } from '@/shared/store/base-query';
+import { friendlyMessage } from '@/shared/store/base-query';
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -165,13 +165,13 @@ export default function PainelPage() {
   async function onArchive(childId: string) {
     setMsg(null);
     const res = await archiveChild({ childId });
-    if ('error' in res) setMsg(messageFromError(res.error));
+    if ('error' in res) setMsg(friendlyMessage(res.error));
   }
 
   async function onRestore(childId: string) {
     setMsg(null);
     const res = await restoreChild({ childId });
-    if ('error' in res) setMsg(messageFromError(res.error));
+    if ('error' in res) setMsg(friendlyMessage(res.error));
   }
 
   const weekStart = todayIso();
@@ -193,7 +193,7 @@ export default function PainelPage() {
           <Stack gap={4}>
             <h2 style={{ margin: 0 }}>Criancas</h2>
             {children.isLoading ? <p role="status">Carregando criancas...</p> : null}
-            {children.isError ? <p role="alert">Nao foi possivel carregar as criancas. {messageFromError(children.error)}</p> : null}
+            {children.isError ? <p role="alert">Nao foi possivel carregar as criancas. {friendlyMessage(children.error)}</p> : null}
             {!children.isLoading && !children.isError && (children.data?.length ?? 0) === 0 ? (
               <EmptyState
                   imageSrc="/brand/hero-family.webp"

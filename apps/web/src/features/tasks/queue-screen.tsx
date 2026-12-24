@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Button, Card, EmptyState, Page, Stack, TextField } from '@tarefitas/ui';
-import { messageFromError } from '@/shared/store/base-query';
+import { friendlyMessage } from '@/shared/store/base-query';
 import { encodeQueueCursor } from './adapters';
 import {
   useApproveMutation,
@@ -97,7 +97,7 @@ export function QueueScreen() {
   }
 
   function afterError(error: unknown) {
-    setErrorText(messageFromError(error));
+    setErrorText(friendlyMessage(error));
   }
 
   function startAction() {
@@ -245,7 +245,7 @@ export function QueueScreen() {
         {query.isLoading ? <p role="status">{MESSAGES.loading}</p> : null}
         {query.isError ? (
           <p role="alert">
-            {MESSAGES.loadError} {messageFromError(query.error)}
+            {MESSAGES.loadError} {friendlyMessage(query.error)}
           </p>
         ) : null}
 
