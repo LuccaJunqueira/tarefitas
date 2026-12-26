@@ -31,6 +31,30 @@ O app sobe em `http://localhost:3000`. Rotas desta etapa:
 - `/painel` — area dos pais (placeholder)
 - `/meu-dia` — area da crianca (placeholder)
 
+## Como rodar localmente
+
+O Supabase local roda em Docker, independente do projeto de nuvem (sem credenciais nem project ref remotos).
+Pre-requisitos: Docker Desktop aberto; Node da versao do `.nvmrc` (`fnm use`); `npm ci` na raiz.
+
+```powershell
+node .\node_modules\supabase\dist\supabase.js start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
+node .\node_modules\supabase\dist\supabase.js db reset --no-seed
+node .\node_modules\supabase\dist\supabase.js test db
+node .\node_modules\supabase\dist\supabase.js status
+```
+
+Essa lista de exclusoes (CLI 3.4.0) mantem Postgres, GoTrue, Kong, PostgREST e Edge Runtime; no CI, onde só o pgTAP roda, excluem-se tambem `gotrue,postgrest,kong,edge-runtime`.
+Com os valores locais mostrados por `status`, crie `apps/web/.env.local` (nunca versionado) usando apenas os nomes `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+```powershell
+npm run dev
+```
+
+Os gates rodam **em sequencia**, nunca em paralelo: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+Ao encerrar: `node .\node_modules\supabase\dist\supabase.js stop` (**sem** `--no-backup`, para preservar os volumes).
+
+Limitacoes honestas: o stack consome RAM; as Edge Functions locais ja retornaram `503` por runtime ausente e o smoke pos-`0020` nao foi revalidado; o caminho principal de avaliacao e a nuvem.
+
 ## Scripts
 
 | Script                    | O que faz                                                       |
