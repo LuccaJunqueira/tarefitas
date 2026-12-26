@@ -1183,6 +1183,7 @@ export type Database = {
       get_weekly_panel: { Args: { p_child_id: string; p_week_start: string }; Returns: Json };
       grant_more_time: { Args: { p_extra_ms: number; p_occurrence_id: string }; Returns: Json };
       health: { Args: Record<PropertyKey, never>; Returns: Json };
+      health_db: { Args: Record<PropertyKey, never>; Returns: Json };
       load_demo_seed: { Args: { p_family_id?: string }; Returns: Json };
       pause_timer: { Args: { p_occurrence_id: string; p_reason: string }; Returns: Json };
       relaunch: {

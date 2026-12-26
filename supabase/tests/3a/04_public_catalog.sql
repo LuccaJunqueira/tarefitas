@@ -4,9 +4,15 @@
 --
 -- Esta lista e a fonte da verdade: cada funcao nova em `public` entra aqui no
 -- mesmo commit da migration. Funcoes de extensao (pgTAP) ficam de fora.
+--
+-- Excecao documentada: `health_db` e SECURITY DEFINER, dona postgres,
+-- search_path vazio e EXECUTE para `anon` (com `authenticated`), para fazer a
+-- leitura leve do keepalive via `private.health_probe()` sem GRANT de tabela.
+-- Devolve somente {"status":"ok"}; nenhuma outra funcao definer e executavel
+-- por `anon`.
 
 begin;
-select plan(16);
+select plan(17);
 
 -- Funcoes de `public` que nao pertencem a extensao. A view temporaria evita
 -- repetir o filtro em cada asserção.
@@ -57,7 +63,7 @@ select is_empty(
     select proname
     from test_public_functions
     where proname not in (
-      'health', 'apply_generation_plan', 'delete_untouched',
+      'health', 'health_db', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
       'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
       'begin_child_login', 'finish_child_login', 'revoke_child_sessions',
@@ -69,27 +75,29 @@ select is_empty(
       'get_occurrence_timeline'
     )
   $$,
-  'public nao tem funcao fora das quarenta e duas conhecidas'
+  'public nao tem funcao fora das quarenta e tres conhecidas'
 );
 
 select is_empty(
   $$
     select t
     from unnest(array[
-      'health', 'apply_generation_plan', 'delete_untouched',
+      'health', 'health_db', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
       'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
       'begin_child_login', 'finish_child_login', 'revoke_child_sessions',
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'complete_child_invite',
       'reset_child_pin', 'revoke_child_pending_invite',
-      'get_weekly_panel', 'archive_child', 'restore_child'
+      'get_weekly_panel', 'archive_child', 'restore_child',
+      'load_demo_seed', 'clear_demo_seed',
+      'get_occurrence_timeline'
     ]) as t
     where not exists (
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as quarenta e uma funcoes conhecidas existem em public'
+  'as quarenta e tres funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -103,7 +111,7 @@ select is_empty(
 );
 
 -- ---------------------------------------------------------------------------
--- authenticated: executa exatamente as trinta
+-- authenticated: executa exatamente as trinta e sete (as seis de Edge nao)
 -- ---------------------------------------------------------------------------
 
 select is_empty(
@@ -112,13 +120,13 @@ select is_empty(
     from test_public_functions f
     where has_function_privilege('authenticated', f.oid, 'EXECUTE')
       and f.proname not in (
-        'health', 'apply_generation_plan', 'delete_untouched',
+        'health', 'health_db', 'apply_generation_plan', 'delete_untouched',
         'create_task', 'apply_task_edit', 'archive_task',
         'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
-      'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
-      'get_weekly_panel', 'archive_child', 'restore_child',
-      'load_demo_seed', 'clear_demo_seed',
-      'get_occurrence_timeline'
+        'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
+        'get_weekly_panel', 'archive_child', 'restore_child',
+        'load_demo_seed', 'clear_demo_seed',
+        'get_occurrence_timeline'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
@@ -128,11 +136,13 @@ select is_empty(
   $$
     select t
     from unnest(array[
-      'health', 'apply_generation_plan', 'delete_untouched',
+      'health', 'health_db', 'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
-        'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
+      'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
-      'get_weekly_panel', 'archive_child', 'restore_child'
+      'get_weekly_panel', 'archive_child', 'restore_child',
+      'load_demo_seed', 'clear_demo_seed',
+      'get_occurrence_timeline'
     ]) as t
     where not exists (
       select 1
@@ -141,11 +151,11 @@ select is_empty(
         and has_function_privilege('authenticated', f.oid, 'EXECUTE')
     )
   $$,
-  'authenticated executa as trinta e cinco funcoes de public'
+  'authenticated executa as trinta e sete funcoes de public'
 );
 
 -- ---------------------------------------------------------------------------
--- anon: so health
+-- anon: somente {health, health_db}
 -- ---------------------------------------------------------------------------
 
 select is_empty(
@@ -153,19 +163,19 @@ select is_empty(
     select f.proname
     from test_public_functions f
     where has_function_privilege('anon', f.oid, 'EXECUTE')
-      and f.proname <> 'health'
+      and f.proname not in ('health', 'health_db')
   $$,
-  'anon nao executa funcao de public alem de health'
+  'anon nao executa funcao de public alem de health e health_db'
 );
 
 select is_empty(
   $$
     select 1
     from test_public_functions f
-    where f.proname = 'health'
+    where f.proname in ('health', 'health_db')
       and not has_function_privilege('anon', f.oid, 'EXECUTE')
   $$,
-  'anon executa health'
+  'anon executa health e health_db'
 );
 
 -- ---------------------------------------------------------------------------
@@ -194,6 +204,7 @@ select is_empty(
     select f.proname
     from test_public_functions f
     where f.proname in (
+      'health_db',
       'apply_generation_plan', 'delete_untouched',
       'create_task', 'apply_task_edit', 'archive_task',
       'create_choice_group', 'get_task_edit', 'start_occurrence', 'answer_step', 'use_shield', 'choose_option', 'get_choice_group_options', 'reorder_steps', 'pause_timer', 'resume_timer', 'submit_occurrence', 'request_help', 'request_more_time', 'respond_to_help', 'relaunch', 'approve', 'cancel', 'grant_more_time', 'deny_more_time',
@@ -208,7 +219,7 @@ select is_empty(
         or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
       )
   $$,
-  'as trinta e oito funcoes de escrita e leitura sao SECURITY DEFINER com search_path vazio'
+  'as trinta e nove funcoes de escrita, leitura e sonda sao SECURITY DEFINER com search_path vazio'
 );
 
 select ok(
@@ -220,6 +231,21 @@ select ok(
     where f.proname = 'health'
   ),
   'health e SECURITY INVOKER, STABLE e search_path vazio'
+);
+
+-- Unica excecao documentada de SECURITY DEFINER executavel por anon.
+select ok(
+  (
+    select f.prosecdef
+      and f.proowner = 'postgres'::regrole
+      and f.provolatile = 's'
+      and coalesce(f.proconfig, '{}') @> array['search_path=""']::text[]
+      and pg_get_function_result(f.oid) = 'jsonb'
+      and pg_get_function_identity_arguments(f.oid) = ''
+    from test_public_functions f
+    where f.proname = 'health_db'
+  ),
+  'health_db e a excecao documentada: SECURITY DEFINER, dona postgres, STABLE, search_path vazio e sem argumentos'
 );
 
 -- ---------------------------------------------------------------------------
