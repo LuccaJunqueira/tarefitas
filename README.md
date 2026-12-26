@@ -74,6 +74,7 @@ Rode lint, typecheck, testes e build **em sequencia**, nunca em paralelo.
 
 ## Limitacoes conhecidas
 
+- **Keepalive e pausa do plano gratuito.** O keepalive usa uma sonda de leitura real (`health_db()`), mas a pausa do Supabase Free por inatividade continua possivel.
 - **Timer com o aplicativo encerrado sem aviso.** O cronometro so pausa quando o
   aplicativo envia `PauseTimer` ao sair. Se o processo for encerrado sem esse
   aviso, o tempo ate a proxima retomada conta normalmente. A valvula prevista e

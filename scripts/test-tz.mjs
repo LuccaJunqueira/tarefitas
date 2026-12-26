@@ -34,4 +34,20 @@ if (result.error) {
   process.exit(1);
 }
 
-process.exit(result.status ?? 1);
+if (result.status !== 0) {
+  process.exit(result.status ?? 1);
+}
+
+// Testes unitarios dos scripts Node (.mjs), fora dos roots do Jest.
+const scriptTests = spawnSync(
+  process.execPath,
+  ['--test', join(root, 'scripts', 'health-check.test.mjs')],
+  { cwd: root, stdio: 'inherit', env: { ...process.env, TZ: timeZone } },
+);
+
+if (scriptTests.error) {
+  console.error(scriptTests.error.message);
+  process.exit(1);
+}
+
+process.exit(scriptTests.status ?? 1);
