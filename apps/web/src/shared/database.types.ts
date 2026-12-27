@@ -1125,6 +1125,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      copy_preferences: {
+        Args: { p_from_profile_id: string; p_to_profile_id: string };
+        Returns: Json;
+      };
       create_child: { Args: { p_avatar_key?: string; p_display_name: string }; Returns: string };
       create_child_invite: { Args: { p_child_id: string }; Returns: Json };
       create_choice_group: {
@@ -1211,8 +1215,10 @@ export type Database = {
         Returns: undefined;
       };
       revoke_child_sessions: { Args: { p_child_id: string }; Returns: number };
+      set_family_default: { Args: { p_profile_id: string }; Returns: Json };
       start_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
       submit_occurrence: { Args: { p_occurrence_id: string }; Returns: Json };
+      update_preferences: { Args: { p_patch: Json; p_target_profile_id: string }; Returns: Json };
       use_shield: {
         Args: { p_occurrence_id: string; p_request_id: string; p_step_id: string };
         Returns: Json;

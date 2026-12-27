@@ -72,10 +72,11 @@ select is_empty(
       'reset_child_pin', 'revoke_child_pending_invite',
       'get_weekly_panel', 'archive_child', 'restore_child',
       'load_demo_seed', 'clear_demo_seed',
-      'get_occurrence_timeline'
+      'get_occurrence_timeline',
+      'update_preferences', 'copy_preferences', 'set_family_default'
     )
   $$,
-  'public nao tem funcao fora das quarenta e tres conhecidas'
+  'public nao tem funcao fora das quarenta e seis conhecidas'
 );
 
 select is_empty(
@@ -91,13 +92,14 @@ select is_empty(
       'reset_child_pin', 'revoke_child_pending_invite',
       'get_weekly_panel', 'archive_child', 'restore_child',
       'load_demo_seed', 'clear_demo_seed',
-      'get_occurrence_timeline'
+      'get_occurrence_timeline',
+      'update_preferences', 'copy_preferences', 'set_family_default'
     ]) as t
     where not exists (
       select 1 from test_public_functions f where f.proname = t
     )
   $$,
-  'as quarenta e tres funcoes conhecidas existem em public'
+  'as quarenta e seis funcoes conhecidas existem em public'
 );
 
 select is_empty(
@@ -111,7 +113,7 @@ select is_empty(
 );
 
 -- ---------------------------------------------------------------------------
--- authenticated: executa exatamente as trinta e sete (as seis de Edge nao)
+-- authenticated: executa exatamente as quarenta (as seis de Edge nao)
 -- ---------------------------------------------------------------------------
 
 select is_empty(
@@ -126,7 +128,8 @@ select is_empty(
         'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
         'get_weekly_panel', 'archive_child', 'restore_child',
         'load_demo_seed', 'clear_demo_seed',
-        'get_occurrence_timeline'
+        'get_occurrence_timeline',
+        'update_preferences', 'copy_preferences', 'set_family_default'
       )
   $$,
   'authenticated nao executa funcao de public fora da lista'
@@ -142,7 +145,8 @@ select is_empty(
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'get_weekly_panel', 'archive_child', 'restore_child',
       'load_demo_seed', 'clear_demo_seed',
-      'get_occurrence_timeline'
+      'get_occurrence_timeline',
+      'update_preferences', 'copy_preferences', 'set_family_default'
     ]) as t
     where not exists (
       select 1
@@ -151,7 +155,7 @@ select is_empty(
         and has_function_privilege('authenticated', f.oid, 'EXECUTE')
     )
   $$,
-  'authenticated executa as trinta e sete funcoes de public'
+  'authenticated executa as quarenta funcoes de public'
 );
 
 -- ---------------------------------------------------------------------------
@@ -212,14 +216,15 @@ select is_empty(
       'create_family', 'create_child', 'create_child_invite', 'create_guardian_invite', 'accept_guardian_invite',
       'complete_child_invite',
       'reset_child_pin', 'revoke_child_pending_invite',
-      'get_weekly_panel', 'archive_child', 'restore_child'
+      'get_weekly_panel', 'archive_child', 'restore_child',
+      'update_preferences', 'copy_preferences', 'set_family_default'
     )
       and (
         not f.prosecdef
         or not (coalesce(f.proconfig, '{}') @> array['search_path=""']::text[])
       )
   $$,
-  'as trinta e nove funcoes de escrita, leitura e sonda sao SECURITY DEFINER com search_path vazio'
+  'as quarenta e duas funcoes de escrita, leitura e sonda sao SECURITY DEFINER com search_path vazio'
 );
 
 select ok(
