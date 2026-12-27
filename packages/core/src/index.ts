@@ -17,4 +17,5 @@ export * from './domain/occurrence';
 export * from './domain/reconciliation';
 export * from './domain/transition';
 export * from './domain/child-view';
+export * from './domain/preferences';
 export * from './application/index';
