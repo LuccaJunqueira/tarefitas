@@ -3,7 +3,7 @@
 -- authenticated. Termina em rollback.
 
 begin;
-select plan(43);
+select plan(46);
 
 -- ---------------------------------------------------------------------------
 -- Catalogo: RLS, politicas e GRANT
@@ -270,8 +270,26 @@ select is((select count(*) from public.profiles), 1::bigint,
   'crianca A1 le apenas o proprio perfil');
 select is((select count(*) from public.children), 1::bigint,
   'crianca A1 le apenas o proprio cadastro');
-select is((select count(*) from public.preferences), 1::bigint,
-  'crianca A1 le apenas a propria preferencia');
+select ok(
+  (select count(*) = 2 and bool_and(profile_id is null or profile_id = '33333333-3333-4333-8333-333333333333')
+   from public.preferences),
+  'crianca A1 le a propria preferencia e o padrao da familia, nada mais'
+);
+select is(
+  (select count(*) from public.preferences where profile_id = '44444444-4444-4444-8444-444444444444'),
+  0::bigint,
+  'crianca A1 nao le a linha de preferencias do irmao'
+);
+select is(
+  (select count(*) from public.preferences where profile_id = '66666666-6666-4666-8666-666666666666'),
+  0::bigint,
+  'crianca A1 nao le a linha de preferencias de responsavel'
+);
+select ok(
+  (select bool_and(profile_id is null and family_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+   from public.preferences where profile_id is null),
+  'linha padrao visivel a crianca e so da propria familia e sem dono de perfil'
+);
 select is((select count(*) from public.notifications), 0::bigint,
   'crianca A1 nao le avisos dos responsaveis');
 select is(app.is_parent(), false, 'crianca A1 nao e reconhecida como pai');
@@ -358,3 +376,5 @@ reset role;
 
 select * from finish();
 rollback;
+
+
