@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/shared/supabase/browser';
+import { clearPreferenceCookie } from '@/shared/preferences/sync';
 import { CHILD_SETTINGS_PATH, LOGIN_PATH } from '@/shared/routes';
 import { useFocusMode } from './focus-context';
 
@@ -19,6 +20,7 @@ export function ChildNav() {
 
   async function signOut() {
     await createClient().auth.signOut();
+    await clearPreferenceCookie();
     window.location.href = LOGIN_PATH;
   }
 

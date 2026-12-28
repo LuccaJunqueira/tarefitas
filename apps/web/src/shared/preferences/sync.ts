@@ -62,3 +62,15 @@ export async function syncPreferenceCookie(): Promise<void> {
     secure: process.env.NODE_ENV === 'production',
   });
 }
+
+/** Limpa o espelho no logout (cookie httpOnly, sem identidade). */
+export async function clearPreferenceCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(PREFERENCES_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+    secure: process.env.NODE_ENV === 'production',
+  });
+}

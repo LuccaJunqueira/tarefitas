@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, EmptyState, Page, Stack, TextField } from '@tarefitas/ui';
 import { createClient } from '@/shared/supabase/browser';
+import { clearPreferenceCookie } from '@/shared/preferences/sync';
 import {
   useArchiveChildMutation,
   useClearDemoSeedMutation,
@@ -155,6 +156,7 @@ export function FamilyPanel({ familyTimeZone }: { familyTimeZone: string }) {
   async function logout() {
     const supabase = createClient();
     await supabase.auth.signOut();
+    await clearPreferenceCookie();
     router.push('/entrar');
     router.refresh();
   }
