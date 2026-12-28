@@ -3,13 +3,14 @@
  * Direcao: "Acolhedor" (teal principal, rosa acento). Formas macias, pouca sombra.
  *
  * Atributos (no <html>):
- *  - data-theme="light|dark"
- *  - data-contrast="default|high"   (high = texto 7:1; elevacao vira borda)
+ *  - data-theme="system|light|dark" (system = prefers-color-scheme)
+ *  - data-contrast="system|default|high" (system = prefers-contrast; high = texto 7:1)
  *  - data-audience="parent|child"   (densidade/alvos; NAO muda cor)
  *  - data-scale="100|115|130|150"   (escala rem; corpo >= 16px)
  *  - data-font="default|dyslexia"
- *  - data-motion="system|reduced|full"
+ *  - data-motion="system|reduced|full" (system = prefers-reduced-motion)
  *  - data-complexity="standard|simple"
+ *  - data-calm="true|false", data-sounds="true|false" (efeito das preferencias)
  * Componentes consomem SOMENTE estas custom properties (nunca hex solto).
  */
 
@@ -126,6 +127,157 @@
   --shadow-2: none;
   --shadow-3: none;
   --elevation-border: 2px solid var(--color-border);
+}
+
+/* ========== "SEGUIR O SISTEMA" RESOLVIDO POR MEDIA QUERIES ==========
+ * O servidor escreve data-theme="system" / data-contrast="system" no <html>;
+ * o aparelho decide antes da primeira pintura, sem JS e sem flash.
+ */
+/* Contraste alto explicito com tema "system": segue o esquema do aparelho. */
+[data-theme="system"][data-contrast="high"] {
+  --color-bg: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F7F8FA;
+  --color-illustration-bg: #FFF6EA;
+  --color-text: #0D1017;
+  --color-text-muted: #181C27;
+  --color-border: #4A5262;
+  --color-primary: #075750;
+  --color-on-primary: #FFFFFF;
+  --color-primary-soft: #C2EEE9;
+  --color-accent: #8F0F52;
+  --color-on-accent: #FFFFFF;
+  --color-focus: #053F3A;
+  --color-danger: #8F1D14;
+  --color-danger-bg: #FDECEA;
+  --color-on-danger: #FFFFFF;
+  --color-attention: #5C3A00;
+  --color-attention-bg: #FFF4D6;
+  --color-success: #053F3A;
+  --color-success-bg: #C2EEE9;
+  --color-on-success: #032A27;
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-3: none;
+  --elevation-border: 2px solid var(--color-border);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    color-scheme: dark;
+    --color-bg: #0D1017;
+    --color-surface: #181C27;
+    --color-surface-alt: #2B3140;
+    --color-illustration-bg: #FFF6EA;
+    --color-text: #F7F8FA;
+    --color-text-muted: #DCE0E8;
+    --color-border: #7F8897;
+    --color-primary: #55C7BB;
+    --color-on-primary: #0D1017;
+    --color-primary-soft: #032A27;
+    --color-accent: #F08CBD;
+    --color-on-accent: #0D1017;
+    --color-focus: #8EDDD4;
+    --color-danger: #F28B82;
+    --color-danger-bg: #3A1210;
+    --color-on-danger: #1A0504;
+    --color-attention: #F5D36A;
+    --color-attention-bg: #3A2A00;
+    --color-success: #55C7BB;
+    --color-success-bg: #032A27;
+    --color-on-success: #C2EEE9;
+    --shadow-1: 4px 4px 0 0 var(--color-border);
+    --shadow-2: 4px 4px 0 0 var(--color-border);
+    --shadow-3: 6px 6px 0 0 var(--color-border);
+  }
+  [data-theme="system"][data-contrast="high"] {
+    --color-bg: #000000;
+    --color-surface: #000000;
+    --color-surface-alt: #0D1017;
+    --color-illustration-bg: #F7F8FA;
+    --color-text: #FFFFFF;
+    --color-text-muted: #EEF0F4;
+    --color-border: #DCE0E8;
+    --color-primary: #8EDDD4;
+    --color-on-primary: #000000;
+    --color-primary-soft: #032A27;
+    --color-accent: #FCE1EF;
+    --color-on-accent: #000000;
+    --color-focus: #C2EEE9;
+    --color-danger: #FFB4AB;
+    --color-danger-bg: #3A1210;
+    --color-on-danger: #000000;
+    --color-attention: #FFE28A;
+    --color-attention-bg: #2A1E00;
+    --color-success: #8EDDD4;
+    --color-success-bg: #032A27;
+    --color-on-success: #E6F7F5;
+  }
+}
+
+@media (prefers-contrast: more) {
+  [data-contrast="system"] {
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
+    --elevation-border: 2px solid var(--color-border);
+  }
+  [data-theme="light"][data-contrast="system"],
+  [data-theme="system"][data-contrast="system"] {
+    --color-bg: #FFFFFF;
+    --color-surface: #FFFFFF;
+    --color-surface-alt: #F7F8FA;
+    --color-text: #0D1017;
+    --color-text-muted: #181C27;
+    --color-border: #4A5262;
+    --color-primary: #075750;
+    --color-accent: #8F0F52;
+    --color-focus: #053F3A;
+    --color-danger: #8F1D14;
+    --color-attention: #5C3A00;
+    --color-success: #053F3A;
+    --color-on-success: #032A27;
+  }
+  [data-theme="dark"][data-contrast="system"] {
+    --color-bg: #000000;
+    --color-surface: #000000;
+    --color-surface-alt: #0D1017;
+    --color-text: #FFFFFF;
+    --color-text-muted: #EEF0F4;
+    --color-border: #DCE0E8;
+    --color-primary: #8EDDD4;
+    --color-accent: #FCE1EF;
+    --color-focus: #C2EEE9;
+    --color-danger: #FFB4AB;
+    --color-attention: #FFE28A;
+    --color-success: #8EDDD4;
+    --color-on-success: #E6F7F5;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  [data-theme="system"][data-contrast="system"] {
+    --color-bg: #000000;
+    --color-surface: #000000;
+    --color-surface-alt: #0D1017;
+    --color-illustration-bg: #F7F8FA;
+    --color-text: #FFFFFF;
+    --color-text-muted: #EEF0F4;
+    --color-border: #DCE0E8;
+    --color-primary: #8EDDD4;
+    --color-on-primary: #000000;
+    --color-primary-soft: #032A27;
+    --color-accent: #FCE1EF;
+    --color-on-accent: #000000;
+    --color-focus: #C2EEE9;
+    --color-danger: #FFB4AB;
+    --color-danger-bg: #3A1210;
+    --color-on-danger: #000000;
+    --color-attention: #FFE28A;
+    --color-attention-bg: #2A1E00;
+    --color-success: #8EDDD4;
+    --color-success-bg: #032A27;
+    --color-on-success: #E6F7F5;
+  }
 }
 
 /* ========== DENSIDADE / AUDIENCIA (NAO muda cor) ========== */

@@ -1,8 +1,11 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
+import { htmlAttributesOf } from '@tarefitas/core';
 import { Bricolage_Grotesque, Lexend } from 'next/font/google';
 import type { ReactNode } from 'react';
 
 import './globals.css';
+import { ComplexityProvider } from '@/shared/preferences/complexity';
+import { readServerPreferences } from '@/shared/preferences/server';
 import { InactivityGuard } from '@/shared/inactivity-guard';
 
 const lexend = Lexend({
@@ -25,22 +28,22 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { preferences } = await readServerPreferences();
+  const attrs = htmlAttributesOf(preferences);
+
   return (
     <html
       lang="pt-BR"
       className={`${lexend.variable} ${bricolage.variable}`}
-      data-theme="light"
-      data-contrast="default"
       data-audience="parent"
-      data-scale="100"
-      data-font="default"
-      data-motion="system"
-      data-complexity="standard"
+      {...attrs}
     >
       <body>
-        <InactivityGuard />
-        {children}
+        <ComplexityProvider simple={attrs['data-complexity'] === 'simple'}>
+          <InactivityGuard />
+          {children}
+        </ComplexityProvider>
       </body>
     </html>
   );

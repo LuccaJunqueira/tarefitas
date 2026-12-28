@@ -27,7 +27,7 @@ export interface Preferences {
 }
 
 export type PreferenceKey = Exclude<keyof Preferences, 'schemaVersion'>;
-export type PreferencePatch = Partial<Pick<Preferences, PreferenceKey>>;
+export type PreferencePatch = Partial<{ -readonly [K in PreferenceKey]: Preferences[K] }>;
 export type PreferenceActorRole = 'parent' | 'child';
 
 export const FONT_SCALES: Readonly<Record<FontSizeLevel, number>> = {

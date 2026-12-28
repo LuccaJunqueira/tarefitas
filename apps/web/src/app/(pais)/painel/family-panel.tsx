@@ -15,6 +15,7 @@ import {
 } from '@/features/children/api';
 import { mondayOf, panelPath, todayIsoInTimeZone } from '@/features/children/panel-route';
 import { friendlyMessage } from '@/shared/store/base-query';
+import { SimpleStepper } from '@/shared/preferences/simple-stepper';
 
 const PIN_FORMAT = /^[0-9]{4}$/;
 const ACCESS_ERROR = 'Nao foi possivel concluir. Tente de novo.';
@@ -252,68 +253,72 @@ export function FamilyPanel({ familyTimeZone }: { familyTimeZone: string }) {
           </Stack>
         </Card>
 
-        <Card>
-          <Stack gap={3}>
-            <h2 style={{ margin: 0 }}>1) Familia</h2>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>Crie a familia se este for o primeiro acesso.</p>
-            <form onSubmit={createFamily}>
+        <SimpleStepper
+          labels={['Familia', 'Crianca e convite', 'Convidar responsavel', 'Dados de exemplo']}
+          steps={[
+            <Card key="familia">
               <Stack gap={3}>
-                <TextField label="Nome da familia" value={name} onChange={(e) => setName(e.target.value)} />
-                <TextField label="Seu nome" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-                <TextField label="Fuso" value={tz} onChange={(e) => setTz(e.target.value)} hint="Ex.: America/Sao_Paulo" />
-                <div><Button type="submit">Criar familia</Button></div>
+                <h2 style={{ margin: 0 }}>1) Familia</h2>
+                <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>Crie a familia se este for o primeiro acesso.</p>
+                <form onSubmit={createFamily}>
+                  <Stack gap={3}>
+                    <TextField label="Nome da familia" value={name} onChange={(e) => setName(e.target.value)} />
+                    <TextField label="Seu nome" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                    <TextField label="Fuso" value={tz} onChange={(e) => setTz(e.target.value)} hint="Ex.: America/Sao_Paulo" />
+                    <div><Button type="submit">Criar familia</Button></div>
+                  </Stack>
+                </form>
+                {familyMsg && <p role="status" aria-live="polite">{familyMsg}</p>}
               </Stack>
-            </form>
-            {familyMsg && <p role="status" aria-live="polite">{familyMsg}</p>}
-          </Stack>
-        </Card>
-
-        <Card>
-          <Stack gap={3}>
-            <h2 style={{ margin: 0 }}>2) Crianca e convite</h2>
-            <TextField label="Nome da crianca" value={childName} onChange={(e) => setChildName(e.target.value)} placeholder="Ex.: Ana" />
-            <div><Button onClick={createChild}>Criar crianca e gerar convite</Button></div>
-            {inviteLink && (
-              <Stack gap={2}>
-                <p role="status" aria-live="polite">Link do convite (mostrado uma vez): <a href={inviteLink}>{inviteLink}</a></p>
-                <div><Button variant="secondary" onClick={() => copyLink(inviteLink)}>Copiar link</Button></div>
+            </Card>,
+            <Card key="crianca">
+              <Stack gap={3}>
+                <h2 style={{ margin: 0 }}>2) Crianca e convite</h2>
+                <TextField label="Nome da crianca" value={childName} onChange={(e) => setChildName(e.target.value)} placeholder="Ex.: Ana" />
+                <div><Button onClick={createChild}>Criar crianca e gerar convite</Button></div>
+                {inviteLink && (
+                  <Stack gap={2}>
+                    <p role="status" aria-live="polite">Link do convite (mostrado uma vez): <a href={inviteLink}>{inviteLink}</a></p>
+                    <div><Button variant="secondary" onClick={() => copyLink(inviteLink)}>Copiar link</Button></div>
+                  </Stack>
+                )}
               </Stack>
-            )}
-          </Stack>
-        </Card>
-
-        <Card>
-          <Stack gap={3}>
-            <h2 style={{ margin: 0 }}>3) Convidar responsavel</h2>
-            <div><Button variant="secondary" onClick={createGuardianInvite}>Gerar convite de responsavel</Button></div>
-            {guardianLink && (
-              <Stack gap={2}>
-                <p role="status" aria-live="polite">Link (mostrado uma vez): <a href={guardianLink}>{guardianLink}</a></p>
-                <div><Button variant="secondary" onClick={() => copyLink(guardianLink)}>Copiar link</Button></div>
+            </Card>,
+            <Card key="responsavel">
+              <Stack gap={3}>
+                <h2 style={{ margin: 0 }}>3) Convidar responsavel</h2>
+                <div><Button variant="secondary" onClick={createGuardianInvite}>Gerar convite de responsavel</Button></div>
+                {guardianLink && (
+                  <Stack gap={2}>
+                    <p role="status" aria-live="polite">Link (mostrado uma vez): <a href={guardianLink}>{guardianLink}</a></p>
+                    <div><Button variant="secondary" onClick={() => copyLink(guardianLink)}>Copiar link</Button></div>
+                  </Stack>
+                )}
+                {copyMsg && <p role="status" aria-live="polite">{copyMsg}</p>}
               </Stack>
-            )}
-            {copyMsg && <p role="status" aria-live="polite">{copyMsg}</p>}
-          </Stack>
-        </Card>
-
-        <Card>
-          <Stack gap={3}>
-            <h2 style={{ margin: 0 }}>4) Dados de exemplo</h2>
-            <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>
-              Carregue criancas e tarefas ficticias so na sua familia para explorar as telas. Seus dados reais nao mudam.
-            </p>
-            <div>
-              <Button
-                variant="secondary"
-                onClick={onSeedExamples}
-                disabled={loadSeedState.isLoading || clearSeedState.isLoading}
-              >
-                {demoSeed.data ? 'Remover exemplos' : 'Carregar exemplos'}
-              </Button>
-            </div>
-            {seedMsg && <p role="status" aria-live="polite">{seedMsg}</p>}
-          </Stack>
-        </Card>
+            </Card>,
+            <Card key="exemplos">
+              <Stack gap={3}>
+                <h2 style={{ margin: 0 }}>4) Dados de exemplo</h2>
+                <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>
+                  Carregue criancas e tarefas ficticias so na sua familia para explorar as telas. Seus dados reais nao mudam.
+                </p>
+                <div>
+                  <Button
+                    variant="secondary"
+                    onClick={onSeedExamples}
+                    disabled={loadSeedState.isLoading || clearSeedState.isLoading}
+                  >
+                    {demoSeed.data ? 'Remover exemplos' : 'Carregar exemplos'}
+                  </Button>
+                </div>
+                {seedMsg && <p role="status" aria-live="polite">{seedMsg}</p>}
+              </Stack>
+            </Card>,
+          ]}
+          nextLabel="Proximo passo"
+          backLabel="Passo anterior"
+        />
 
         {msg && <p role="alert">{msg}</p>}
         <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', margin: 0 }}>
@@ -323,3 +328,4 @@ export function FamilyPanel({ familyTimeZone }: { familyTimeZone: string }) {
     </Page>
   );
 }
+

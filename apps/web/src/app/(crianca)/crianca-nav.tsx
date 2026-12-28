@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/shared/supabase/browser';
-import { LOGIN_PATH } from '@/shared/routes';
+import { CHILD_SETTINGS_PATH, LOGIN_PATH } from '@/shared/routes';
 import { useFocusMode } from './focus-context';
 
 const LINKS = [
   { href: '/meu-dia', label: 'Meu dia' },
   { href: '/meu-dia/progresso', label: 'Meu progresso' },
+  { href: CHILD_SETTINGS_PATH, label: 'Meus ajustes' },
 ] as const;
 
 export function ChildNav() {

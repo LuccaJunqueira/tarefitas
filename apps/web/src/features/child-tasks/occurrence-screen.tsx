@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -6,6 +6,7 @@ import { CHILD_COPY, childStatusCopy } from '@tarefitas/core';
 import { useFocusMode } from '@/app/(crianca)/focus-context';
 import { CHILD_HOME_PATH } from '@/shared/routes';
 import { friendlyMessage } from '@/shared/store/base-query';
+import { playFeedbackSound, type FeedbackSound } from '@/shared/preferences/sounds';
 import {
   useAnswerStepMutation,
   useChooseOptionMutation,
@@ -139,7 +140,11 @@ export function OccurrenceScreen({
     });
   }
 
-  async function run(action: () => Promise<{ error?: unknown }>, successMessage?: string) {
+  async function run(
+    action: () => Promise<{ error?: unknown }>,
+    successMessage?: string,
+    sound?: FeedbackSound,
+  ) {
     setFeedback(null);
     const result = await action();
     if ('error' in result && result.error) {
@@ -147,6 +152,7 @@ export function OccurrenceScreen({
       return;
     }
     if (successMessage) setFeedback(successMessage);
+    if (sound) void playFeedbackSound(sound);
   }
 
   if (!occurrence) {
@@ -198,7 +204,7 @@ export function OccurrenceScreen({
               disabled={busy}
               onClick={() => run(() => startOccurrence({ occurrenceId }))}
             >
-              Começar
+              ComeÃ§ar
             </button>
           ) : null}
           {occurrence.timer?.state === 'running' ? (
@@ -284,7 +290,7 @@ export function OccurrenceScreen({
 
           {current.kind === 'essay' ? (
             <label style={{ display: 'block', marginTop: 'var(--space-4)' }}>
-              O que você fez?
+              O que vocÃª fez?
               <textarea
                 value={draft[current.stepId] ?? ''}
                 onChange={(e) => updateDraft(current.stepId, e.target.value)}
@@ -347,7 +353,7 @@ export function OccurrenceScreen({
 
       {!focus && !showChoice && current && occurrence.stepOrderMode === 'child' ? (
         <section style={{ marginTop: 'var(--space-4)' }} aria-label="Ordem das etapas">
-          <p>Você escolhe a ordem:</p>
+          <p>VocÃª escolhe a ordem:</p>
           <div className="tf-child-row">
             {occurrence.steps
               .filter((s) => !s.completed && s.stepId !== current.stepId)
@@ -447,3 +453,8 @@ export function OccurrenceScreen({
     </div>
   );
 }
+
+
+
+
+

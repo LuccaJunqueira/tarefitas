@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
 @import '@tarefitas/ui/tokens.css';
 @import '@tarefitas/ui/components.css';
 
@@ -27,9 +27,7 @@
   --color-brand-500: var(--color-primary);
 }
 
-:root {
-  color-scheme: light;
-}
+/* `color-scheme` e `data-theme` vem de tokens.css (inclusive system via media query). */
 
 *,
 *::before,
@@ -189,4 +187,119 @@ body {
   display: grid;
   gap: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+/* Ajustes de acessibilidade e modo simples (Etapa 9). */
+.tf-settings-layout {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) calc(var(--target-min) + var(--space-12));
+}
+.tf-settings-tabs,
+.tf-settings-shortcuts,
+.tf-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+.tf-settings-controls {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+}
+.tf-settings-field {
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  margin: 0;
+}
+.tf-settings-field legend {
+  font-weight: 700;
+  padding: 0 var(--space-2);
+}
+.tf-settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.tf-settings-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target-min);
+  padding: var(--space-2);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+.tf-settings-option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primary);
+}
+.tf-settings-option:has(input:checked) {
+  background: var(--color-primary-soft);
+}
+.tf-settings-preview {
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing-body);
+  box-shadow: var(--shadow-1);
+  margin: var(--space-6) 0;
+}
+.tf-settings-preview-label {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+}
+.tf-settings-select {
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+.tf-settings-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+}
+.tf-settings-ok { color: var(--color-success); font-weight: 700; }
+.tf-settings-error { color: var(--color-danger); font-weight: 700; }
+.tf-simple-btn {
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: var(--space-3) var(--space-6);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tf-simple-btn--soft {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.tf-simple-btn[aria-pressed="true"] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+.tf-simple-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.tf-simple-status { font-weight: 700; }
+.tf-simple-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }

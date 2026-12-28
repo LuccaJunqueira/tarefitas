@@ -72,6 +72,13 @@ Limitacoes honestas: o stack consome RAM; as Edge Functions locais ja retornaram
 
 Rode lint, typecheck, testes e build **em sequencia**, nunca em paralelo.
 
+## Acessibilidade (Etapa 9 - escopo local)
+
+- Preferencias (fonte 100-150%, contraste, tema, fonte com mais espaco, modo simples, movimento e sons) ficam no banco por pessoa e sao aplicadas no servidor no `<html>` (sem flash). `system` segue o aparelho por media query (`prefers-color-scheme` / `prefers-contrast` / `prefers-reduced-motion`).
+- Quem edita o que: responsavel edita as proprias e as dos filhos e o padrao da familia; crianca edita apenas tema, som (se o responsavel permitiu) e modo calmo. Regras e allowlist validadas no core e nas RPCs (RLS + `SECURITY DEFINER`), nao so na UI.
+- Modo simples e estrutural (uma coisa por vez) nas telas principais; sons suaves so tocam depois de gesto e com permissao, sempre com alternativa visual.
+- Limitacoes reais (honestas): auditoria WCAG 2.2 AA automatica manual (sem `jest-axe`/dependencia nova nesta etapa) e cobertura de leitor de tela limitada ao ambiente local; contraste das 4 combinacoes de tema validado por script (`npm run typecheck`), mas zoom/reflow/`forced-colors` precisam de conferência manual no navegador. Cookie espelho guarda so ajustes (nao identidade).
+
 ## Limitacoes conhecidas
 
 - **Keepalive e pausa do plano gratuito.** O keepalive usa uma sonda de leitura real (`health_db()`), mas a pausa do Supabase Free por inatividade continua possivel.

@@ -3,7 +3,9 @@
 export const PARENT_HOME_PATH = '/painel';
 export const TASKS_PATH = '/tarefas';
 export const CHILDREN_PATH = '/criancas';
+export const SETTINGS_PATH = '/configuracoes';
 export const CHILD_HOME_PATH = '/meu-dia';
+export const CHILD_SETTINGS_PATH = '/meu-dia/configuracoes';
 
 export const LOGIN_PATH = '/entrar';
 export const SIGNUP_PATH = '/criar-conta';
@@ -28,6 +30,8 @@ export function isParentPath(pathname: string) {
     pathname.startsWith(`${TASKS_PATH}/`) ||
     pathname === CHILDREN_PATH ||
     pathname.startsWith(`${CHILDREN_PATH}/`) ||
+    pathname === SETTINGS_PATH ||
+    pathname.startsWith(`${SETTINGS_PATH}/`) ||
     pathname === FAMILY_SETUP_PATH ||
     pathname.startsWith('/familia')
   );
